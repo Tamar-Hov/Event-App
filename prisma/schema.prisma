@@ -32,6 +32,22 @@ enum Buchungsstatus {
   bezahlt
 }
 
+enum Nutzerrolle {
+  Inhaberin
+  Buchhaltung
+  Helferin
+}
+
+enum Aufgabenart {
+  Aufgabe
+  Termin
+}
+
+enum Aufgabenstatus {
+  offen
+  erledigt
+}
+
 model Kunde {
   kundeNr       Int      @id @default(autoincrement())
   name          String
@@ -54,6 +70,8 @@ model Event {
   nachgespraechGefuehrt Boolean     @default(false)
   status                Eventstatus @default(Anfrage)
   buchungen             Buchung[]
+  aufgaben              Aufgabe[]
+  nutzer                Nutzer[]
 }
 
 model Dienstleister {
@@ -81,4 +99,25 @@ model Buchung {
   status              Buchungsstatus  @default(angefragt)
   istZusatzleistung   Boolean        @default(false)
   kundenFreigabe      Boolean        @default(false)
+}
+
+model Nutzer {
+  nutzerNr  Int         @id @default(autoincrement())
+  name      String
+  rolle     Nutzerrolle
+  aufgaben  Aufgabe[]
+  events    Event[]
+}
+
+model Aufgabe {
+  aufgabeNr       Int           @id @default(autoincrement())
+  event           Event         @relation(fields: [eventNr], references: [eventNr])
+  eventNr         Int
+  titel           String
+  art             Aufgabenart   @default(Aufgabe)
+  faelligkeit     DateTime?
+  tageVorEvent    Int?
+  status          Aufgabenstatus @default(offen)
+  verantwortlich  Nutzer?       @relation(fields: [verantwortlichNr], references: [nutzerNr])
+  verantwortlichNr Int?
 }

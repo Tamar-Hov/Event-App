@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   getEvent,
   getEventBudget,
+  listAufgaben,
   listBuchungen,
   listKunden,
 } from "@/lib/event-data";
@@ -17,16 +18,24 @@ import {
   pruefeBuchungsfrist,
   type Buchungsstatus,
 } from "@/lib/buchungen";
+import {
+  AUFGABENSTATUS_LABEL,
+  AUFGABENSTATUS,
+  sortiereAufgaben,
+  pruefeFrist,
+} from "@/lib/aufgaben";
 import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/format";
 import { EventForm } from "@/app/components/EventForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
+import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
 import { BudgetCard } from "@/app/components/BudgetCard";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
 import {
   setKundenFreigabeAction,
   updateBuchungStatusAction,
 } from "@/app/events/buchung-actions";
+import { updateAufgabeStatusAction } from "@/app/events/aufgabe-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +48,14 @@ export default async function EventDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ gespeichert?: string; buchung?: string }>;
+  searchParams: Promise<{
+    gespeichert?: string;
+    buchung?: string;
+    aufgabe?: string;
+  }>;
 }) {
   const { id } = await params;
-  const { gespeichert, buchung } = await searchParams;
+  const { gespeichert, buchung, aufgabe } = await searchParams;
 
   const eventNr = Number(id);
   if (!Number.isInteger(eventNr) || eventNr <= 0) notFound();
@@ -50,11 +63,14 @@ export default async function EventDetailPage({
   const event = await getEvent(eventNr);
   if (!event) notFound();
 
-  const [kunden, buchungen, budget] = await Promise.all([
+  const [kunden, buchungen, budget, aufgabenRoh] = await Promise.all([
     listKunden(),
     listBuchungen(eventNr),
     getEventBudget(eventNr),
+    listAufgaben(eventNr),
   ]);
+
+  const aufgaben = sortiereAufgaben(aufgabenRoh);
 
   const update = updateEventAction.bind(null, eventNr);
   const setStatus = updateStatusAction.bind(null, eventNr);
@@ -93,6 +109,15 @@ export default async function EventDetailPage({
           role="status"
         >
           Buchung gespeichert.
+        </p>
+      ) : null}
+
+      {aufgabe ? (
+        <p
+          className="mt-4 rounded-lg bg-success-soft px-4 py-3 text-sm text-success"
+          role="status"
+        >
+          Aufgabe gespeichert.
         </p>
       ) : null}
 
@@ -274,6 +299,148 @@ export default async function EventDetailPage({
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">
+              Aufgaben &amp; Termine
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Aufgaben mit Fälligkeit und Verantwortlicher. Termine wie
+              Begehung, Briefing oder Eventtag sind Aufgaben der Art „Termin“.
+            </p>
+          </div>
+          <Link
+            href={`/events/${eventNr}/aufgaben/neu`}
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast transition hover:brightness-110"
+          >
+            <span aria-hidden>+</span> Aufgabe hinzufügen
+          </Link>
+        </div>
+
+        {aufgaben.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl text-accent">
+              ✶
+            </div>
+            <h3 className="mt-4 font-display text-lg font-semibold">
+              Noch keine Aufgaben
+            </h3>
+            <p className="mt-2 max-w-md text-sm text-muted">
+              Lege die erste Aufgabe oder einen Termin mit Fälligkeit und
+              verantwortlicher Person an.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3 font-medium">Titel</th>
+                  <th className="px-5 py-3 font-medium">Art</th>
+                  <th className="px-5 py-3 font-medium">Verantwortlich</th>
+                  <th className="px-5 py-3 font-medium">Fälligkeit</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {aufgaben.map((a) => {
+                  const frist = pruefeFrist({
+                    faelligkeit: a.faelligkeit,
+                    status: a.status,
+                  });
+                  const istTermin = a.art === "Termin";
+                  return (
+                    <tr
+                      key={a.aufgabeNr}
+                      className="border-b border-border/60 transition last:border-0 hover:bg-surface-muted/60"
+                    >
+                      <td className="px-5 py-4">
+                        <span className="font-medium">{a.titel}</span>
+                        {a.tageVorEvent !== null ? (
+                          <span className="mt-1 block text-xs text-muted">
+                            {a.tageVorEvent} Tage vor dem Event
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={
+                            istTermin
+                              ? "rounded-full bg-info-soft px-2.5 py-1 text-xs font-medium text-info"
+                              : "rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted"
+                          }
+                        >
+                          {a.art}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-muted">
+                        {a.verantwortlichName ?? "—"}
+                        {a.verantwortlichRolle ? (
+                          <span className="block text-xs text-muted/80">
+                            {a.verantwortlichRolle}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-4 tabular-nums">
+                        {a.faelligkeit ? (
+                          <span
+                            className={
+                              frist.zustand === "ueberfaellig"
+                                ? "font-medium text-danger"
+                                : ""
+                            }
+                          >
+                            {formatDate(a.faelligkeit)}
+                            {frist.zustand === "ueberfaellig" ? (
+                              <span className="block text-xs">
+                                überfällig
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="text-muted">ohne Datum</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <AufgabenStatusBadge status={a.status} />
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {AUFGABENSTATUS.map((option) => {
+                            if (option === a.status) return null;
+                            const setAufgabeStatus =
+                              updateAufgabeStatusAction.bind(
+                                null,
+                                eventNr,
+                                a.aufgabeNr,
+                              );
+                            return (
+                              <form key={option} action={setAufgabeStatus}>
+                                <input
+                                  type="hidden"
+                                  name="status"
+                                  value={option}
+                                />
+                                <button
+                                  type="submit"
+                                  title={`Status auf „${AUFGABENSTATUS_LABEL[option]}“ setzen`}
+                                  className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                                >
+                                  {AUFGABENSTATUS_LABEL[option]}
+                                </button>
+                              </form>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

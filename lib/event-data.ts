@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import type { ParsedEvent, Eventstatus } from "@/lib/events";
 import type { ParsedBuchung, Buchungsstatus } from "@/lib/buchungen";
+import {
+  berechneFaelligkeit,
+  type ParsedAufgabe,
+  type Aufgabenstatus,
+  type Nutzerrolle,
+} from "@/lib/aufgaben";
 import { berechneBudget, type BudgetKennzahlen } from "@/lib/budget";
 
 export type OverviewEvent = {
@@ -258,4 +264,101 @@ export function createDienstleister(input: {
   kontakt: string | null;
 }) {
   return prisma.dienstleister.create({ data: input });
+}
+
+export function listNutzer() {
+  return prisma.nutzer.findMany({ orderBy: { name: "asc" } });
+}
+
+export function createNutzer(input: { name: string; rolle: Nutzerrolle }) {
+  return prisma.nutzer.create({ data: input });
+}
+
+export type AufgabeRow = {
+  aufgabeNr: number;
+  titel: string;
+  art: string;
+  faelligkeit: Date | null;
+  tageVorEvent: number | null;
+  status: string;
+  verantwortlichNr: number | null;
+  verantwortlichName: string | null;
+  verantwortlichRolle: string | null;
+};
+
+/**
+ * BR5: Ist tageVorEvent gesetzt, wird die Faelligkeit aus dem Eventdatum
+ * berechnet; sonst gilt das fest gespeicherte Datum.
+ */
+export async function listAufgaben(eventNr: number): Promise<AufgabeRow[]> {
+  const event = await prisma.event.findUnique({
+    where: { eventNr },
+    select: { eventdatum: true },
+  });
+  if (!event) return [];
+
+  const rows = await prisma.aufgabe.findMany({
+    where: { eventNr },
+    orderBy: [{ aufgabeNr: "asc" }],
+    select: {
+      aufgabeNr: true,
+      titel: true,
+      art: true,
+      faelligkeit: true,
+      tageVorEvent: true,
+      status: true,
+      verantwortlichNr: true,
+      verantwortlich: { select: { name: true, rolle: true } },
+    },
+  });
+
+  return rows.map((row) => ({
+    aufgabeNr: row.aufgabeNr,
+    titel: row.titel,
+    art: row.art,
+    faelligkeit:
+      row.tageVorEvent !== null
+        ? berechneFaelligkeit(event.eventdatum, row.tageVorEvent)
+        : row.faelligkeit,
+    tageVorEvent: row.tageVorEvent,
+    status: row.status,
+    verantwortlichNr: row.verantwortlichNr,
+    verantwortlichName: row.verantwortlich?.name ?? null,
+    verantwortlichRolle: row.verantwortlich?.rolle ?? null,
+  }));
+}
+
+export async function createAufgabe(
+  eventNr: number,
+  value: ParsedAufgabe,
+): Promise<number> {
+  const created = await prisma.aufgabe.create({
+    data: {
+      event: { connect: { eventNr } },
+      titel: value.titel,
+      art: value.art,
+      faelligkeit: value.faelligkeit,
+      tageVorEvent: value.tageVorEvent,
+      status: value.status,
+      verantwortlich:
+        value.verantwortlichNr !== null
+          ? { connect: { nutzerNr: value.verantwortlichNr } }
+          : value.verantwortlichName
+            ? {
+                create: {
+                  name: value.verantwortlichName,
+                  rolle: value.verantwortlichRolle ?? "Helferin",
+                },
+              }
+            : undefined,
+    },
+  });
+  return created.aufgabeNr;
+}
+
+export async function updateAufgabeStatus(
+  aufgabeNr: number,
+  status: Aufgabenstatus,
+): Promise<void> {
+  await prisma.aufgabe.update({ where: { aufgabeNr }, data: { status } });
 }
