@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Eventtyp {
+  Tagung
+  Weihnachtsfeier
+  Kickoff
+  Produktlaunch
+  Hochzeit
+  Stadtfest
+}
+
+enum Eventstatus {
+  Anfrage
+  Planung
+  Bestaetigt
+  Live
+  Abgeschlossen
+}
+
+model Kunde {
+  kundeNr       Int      @id @default(autoincrement())
+  name          String
+  kontakt       String?
+  wiederkehrend Boolean  @default(false)
+  events        Event[]
+}
+
+model Event {
+  eventNr               Int         @id @default(autoincrement())
+  kunde                 Kunde       @relation(fields: [kundeNr], references: [kundeNr])
+  kundeNr               Int
+  bezeichnung           String
+  eventtyp              Eventtyp
+  eventdatum            DateTime
+  gaestezahl            Int         @default(0)
+  gesamtbudget          Float       @default(0)
+  nachgespraechGefuehrt Boolean     @default(false)
+  status                Eventstatus @default(Anfrage)
+}

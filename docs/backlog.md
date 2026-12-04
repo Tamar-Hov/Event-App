@@ -1,0 +1,54 @@
+# docs/backlog.md · Kleist Events
+
+Abgeleitet aus `SPEC.md`. Ein Feature ist ein Ablauf, den eine Person in der App von Anfang bis Ende durchspielen kann. Datenmodell, Oberfläche, Regeln und Tests gehören jeweils ins Feature.
+
+Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen Features für Datenmodell, einzelne Entitäten oder Felder, Rollen und Rechte, Layout, Design oder Projekt-Setup – das entsteht im ersten Feature, das es braucht.
+
+## Phase 1
+
+| ID | Name | Phase | Status | BR / Entitäten |
+|---|---|---|---|---|
+| F-001 | Event anlegen und in der Übersicht pflegen | 1 | fertig | — · Event, Kunde |
+| F-002 | Dienstleister für ein Event buchen | 1 | offen | BR2 · Dienstleister, Buchung, Event |
+| F-003 | Budget je Event überwachen | 1 | offen | BR3 · Event, Buchung |
+| F-004 | Aufgaben und Termine je Event planen | 1 | offen | BR5 · Aufgabe, Nutzer, Event |
+| F-005 | Anzahlung und Restzahlungen je Event abwickeln | 1 | offen | BR1 · Zahlung, Event, Buchung |
+
+## Phase 2
+
+| ID | Name | Phase | Status | BR / Entitäten |
+|---|---|---|---|---|
+| F-006 | Verträge und Rechnungen am Event verwalten | 2 | offen | BR1 · Dokument, Event, Buchung |
+| F-007 | Dienstleister-Stammdaten pflegen | 2 | offen | BR4 · Dienstleister |
+| F-008 | Kunden-Stammdaten pflegen und in Events übernehmen | 2 | offen | — · Kunde, Event |
+| F-009 | Datum eines Events ändern | 2 | offen | BR5 · Event, Aufgabe, Zahlung |
+| F-010 | Event stornieren oder verschieben | 2 | offen | BR4 · Event, Zahlung, Buchung, Dienstleister |
+
+## Phase 3
+
+| ID | Name | Phase | Status | BR / Entitäten |
+|---|---|---|---|---|
+| F-011 | Am Eventtag lesend zugreifen (ohne Netz) | 3 | offen | — · Event, Dienstleister, Aufgabe, Dokument |
+| F-012 | Event-Vorlagen für Stammkunden anwenden | 3 | offen | — · Event, Dienstleister, Aufgabe, Kunde |
+| F-013 | Altdaten aus dem bisherigen System übernehmen | 3 | offen | — · Kunde, Dienstleister, Event |
+
+## Was die Features abdecken
+
+- **F-001** – Kunde wählen, Event mit Typ, Datum, Gästezahl und Budget anlegen, Status setzen; Übersicht aller laufenden Events mit Status, Datum und Kunde (Priorität 1).
+- **F-002** – Dienstleister je Event von „angefragt“ über „zugesagt“, „schriftlich bestätigt“, „geleistet“ bis „bezahlt“ führen; wesentliche Dienstleister schriftlich bestätigt spätestens 21 Tage vor dem Event (Priorität 2).
+- **F-003** – Budget je Event: geplant, verplant, ausgegeben, offen; Warnung ab 85 %, Sperre ab 100 % bis Freigabe der Inhaberin; Zusatzleistungen bis 500 € entscheidet sie selbst (Priorität 3).
+- **F-004** – Aufgaben und Termine mit Fälligkeit, Verantwortlichem und Status; Termine wie Begehung, Briefing, Eventtag; hier entsteht `Nutzer` samt `rolle` (Priorität 4).
+- **F-005** – Anzahlung 30 % nach Bestätigung, Restzahlung 14 Tage vor dem Event, interne Terminreservierung vor der Anzahlung; offene Zahlungen im Blick (Priorität 5).
+- **F-006** – Verträge, Angebote, Bestätigungen und Rechnungen am Event ablegen (digital/physisch), Hinweis auf physische Originale, offene Rechnungen (Priorität 5).
+- **F-007** – Kontakt, Gewerk, Bewertung, Notizen, Zahlungs- und Stornobedingungen je Dienstleister (Priorität 6).
+- **F-008** – Kunden mit Name, Kontakt und „wiederkehrend“; vor Übernahme in ein neues Event Kontakt, Preise und Verfügbarkeit prüfen (Priorität 6).
+- **F-009** – Datum ändern: nur rechnerische Fristen (Restzahlung, Cutoff, „X Tage vor Event“) automatisch anpassen, alles andere als Hinweis, keine Nachricht nach außen, Inhaberin kontaktiert die Dienstleister.
+- **F-010** – Storno und Verschiebung: Anzahlung wird nie erstattet, bis 3 Monate vorher meist ohne Gebühren, unter 3 Wochen gelten die Stornobedingungen der Dienstleister und werden weitergereicht.
+- **F-011** – Lesender Zugriff ohne Netz am Eventtag; Zugriff je Rolle, z. B. sieht die Helferin nur ihre Bereiche (Priorität 7 und 8).
+- **F-012** – Event-Vorlagen für Stammkunden mit vorausgewählten Standarddienstleistern und Basis-Aufgabenliste (Priorität 9, noch offen).
+- **F-013** – Altdaten aus dem bisherigen System übernehmen (Priorität 9, noch offen).
+
+## Hinweise
+
+- **Rollen und Rechte** (Priorität 7) bekommen kein eigenes Feature, sondern entstehen in F-004 (`Nutzer`, `rolle`) und werden ab F-005 in den Abläufen durchgesetzt.
+- Offene Punkte aus `SPEC.md`, die einzelne Features betreffen: Stornofristen zwischen 3 Monaten und 3 Wochen (F-010), 500-€-Grenze je Leistung oder summiert (F-003), Zugriff des Mannes auf Dienstleister-Infos im Notfall (F-011).

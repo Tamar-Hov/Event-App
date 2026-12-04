@@ -1,0 +1,35 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+/build
+
+# production
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# env files
+.env
+.env*.local
+
+# prisma / database
+/generated/
+*.db
+*.db-journal
+prisma/dev.db
+prisma/dev.db-journal
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

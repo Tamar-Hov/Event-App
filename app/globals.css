@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f2ea;
+  --surface: #fffdf8;
+  --surface-muted: #efe8db;
+  --foreground: #221d16;
+  --muted: #6b6153;
+  --border: #e2d9c8;
+  --accent: #b45309;
+  --accent-soft: #f3e2cd;
+  --accent-contrast: #fffdf8;
+  --danger: #b91c1c;
+  --danger-soft: #fbe4e4;
+  --success: #15803d;
+  --success-soft: #e0f0e3;
+  --info: #1d4ed8;
+  --info-soft: #e3e9fb;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+}

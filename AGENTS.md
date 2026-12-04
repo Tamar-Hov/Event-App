@@ -4,14 +4,15 @@ Briefing für den Coding-Agenten. Lies diese Datei zu Beginn jeder Session, dana
 
 ## Projekt
 
-<Ein Satz: Was macht die App, für wen?> Fachliche Grundlage ist `SPEC.md` im Repo-Root. Ändere die SPEC.md nie ohne Rückfrage.
+Eine Verwaltungs-App für Sabine Kleist, die Events (Tagungen, Weihnachtsfeiern, Hochzeiten usw.) plant und dabei Kunden, Dienstleister, Buchungen, Zahlungen, Aufgaben und Dokumente je Event an einer Stelle im Blick behält. Fachliche Grundlage ist `SPEC.md` im Repo-Root. Ändere die SPEC.md nie ohne Rückfrage.
 
 ## Stack
 
-- Framework: <z. B. Next.js>
+- Framework: Next.js
 - Datenbank: SQLite über Prisma 7 (lokale Datei, kein Server). Installieren mit `npm install prisma@7 @prisma/client@7`, keine Vorabversion.
 - UI: Tailwind CSS, Gestaltung siehe Abschnitt „Design“
 - Start: `npm run dev`, danach http://localhost:3000
+- In der Sandbox immer so starten: `WATCHPACK_POLLING=true npx next dev -p 3000` (ohne Turbopack). Turbopack scheitert hier am Datei-Watcher (EMFILE), dann findet der Server die Routen nicht. `.next` nicht löschen, solange ein Server läuft.
 
 ## Design
 
