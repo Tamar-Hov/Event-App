@@ -26,3 +26,9 @@ Entscheidungen (Datum, was, warum). Diese Datei ist das Ziel des Kurzbefehls **�
 | 2026-12-04 | F-001: Übersichts- und Detailseiten mit `force-dynamic` | Prisma/SQLite liest bei jeder Anfrage; so erscheinen Änderungen sofort, kein veraltetes Caching. |
 | 2026-12-04 | F-001: Status-Schnellwechsel über kleine Formulare auf der Detailseite | Status ist der am häufigsten geänderte Wert; ein Klick statt ganzes Formular. |
 | 2026-12-04 | `lib/event-data.ts` um `createKunde` ergänzt | Kunde kann im Event-Formular angelegt oder als Bestandskunde gewählt werden; Test deckt beides ab. |
+| 2026-12-04 | F-002-Datenmodell: `Dienstleister` und `Buchung` als Prisma-Modelle, Enums `Buchungsstatus` und Gewerkeliste als Konstante | Entitäten aus `SPEC.md`; SQLite kennt keine Enums, Prisma legt sie als Text ab. |
+| 2026-12-04 | F-002: „wesentlich" = jede Buchung des Events (kein Auswahlfeld) | Klärung mit der Inhaberin: für jedes Event zählen alle gebuchten Dienstleister für die 21-Tage-Frist. |
+| 2026-12-04 | F-002: Dienstleister im Buchungsformular wählen oder neu anlegen | Wie beim Kunden in F-001; sofort nutzbar, keine Stammdatenpflege vorziehen (das ist F-007). |
+| 2026-12-04 | BR2 als reine Funktion `pruefeBuchungsfrist` in `lib/buchungen.ts` | Frist 21 Tage vor dem Event; Zustände erfuellt/offen/bald/ueberfaellig, dadurch gut testbar und in der Oberfläche nur Darstellung. |
+| 2026-12-04 | F-002: Status-Schnellwechsel je Buchung über kleine Formulare auf der Detailseite | Gleiches Muster wie beim Event-Status; ein Klick statt Formular. |
+| 2026-12-04 | F-002: Warnfenster „bald" = 7 Tage vor der 21-Tage-Frist | `SPEC.md` nennt nur die 21-Tage-Grenze; die Vorwarnung ist eine eigene Festlegung, damit die Inhaberin rechtzeitig nachfassen kann. |

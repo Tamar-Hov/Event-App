@@ -24,6 +24,14 @@ enum Eventstatus {
   Abgeschlossen
 }
 
+enum Buchungsstatus {
+  angefragt
+  zugesagt
+  schriftlichBestaetigt
+  geleistet
+  bezahlt
+}
+
 model Kunde {
   kundeNr       Int      @id @default(autoincrement())
   name          String
@@ -43,4 +51,30 @@ model Event {
   gesamtbudget          Float       @default(0)
   nachgespraechGefuehrt Boolean     @default(false)
   status                Eventstatus @default(Anfrage)
+  buchungen             Buchung[]
+}
+
+model Dienstleister {
+  dienstleisterNr     Int       @id @default(autoincrement())
+  name                String
+  kontakt             String?
+  gewerke             String?
+  bewertung           Int?
+  notiz               String?
+  zahlungsbedingungen String?
+  stornobedingungen   String?
+  buchungen           Buchung[]
+}
+
+model Buchung {
+  buchungNr           Int            @id @default(autoincrement())
+  event               Event          @relation(fields: [eventNr], references: [eventNr])
+  eventNr             Int
+  dienstleister       Dienstleister  @relation(fields: [dienstleisterNr], references: [dienstleisterNr])
+  dienstleisterNr     Int
+  gewerk              String
+  vereinbarteLeistung String
+  vereinbarteMenge    String?
+  preis               Float          @default(0)
+  status              Buchungsstatus  @default(angefragt)
 }

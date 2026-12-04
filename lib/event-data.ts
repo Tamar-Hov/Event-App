@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { ParsedEvent, Eventstatus } from "@/lib/events";
+import type { ParsedBuchung, Buchungsstatus } from "@/lib/buchungen";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -124,4 +125,86 @@ export async function updateEventStatus(
   status: Eventstatus,
 ): Promise<void> {
   await prisma.event.update({ where: { eventNr }, data: { status } });
+}
+
+export function listDienstleister() {
+  return prisma.dienstleister.findMany({ orderBy: { name: "asc" } });
+}
+
+export type BuchungRow = {
+  buchungNr: number;
+  gewerk: string;
+  vereinbarteLeistung: string;
+  vereinbarteMenge: string | null;
+  preis: number;
+  status: string;
+  dienstleisterNr: number;
+  dienstleisterName: string;
+};
+
+export async function listBuchungen(eventNr: number): Promise<BuchungRow[]> {
+  const rows = await prisma.buchung.findMany({
+    where: { eventNr },
+    orderBy: [{ gewerk: "asc" }, { buchungNr: "asc" }],
+    select: {
+      buchungNr: true,
+      gewerk: true,
+      vereinbarteLeistung: true,
+      vereinbarteMenge: true,
+      preis: true,
+      status: true,
+      dienstleisterNr: true,
+      dienstleister: { select: { name: true } },
+    },
+  });
+  return rows.map((row) => ({
+    buchungNr: row.buchungNr,
+    gewerk: row.gewerk,
+    vereinbarteLeistung: row.vereinbarteLeistung,
+    vereinbarteMenge: row.vereinbarteMenge,
+    preis: row.preis,
+    status: row.status,
+    dienstleisterNr: row.dienstleisterNr,
+    dienstleisterName: row.dienstleister.name,
+  }));
+}
+
+export async function createBuchung(
+  eventNr: number,
+  value: ParsedBuchung,
+): Promise<number> {
+  const created = await prisma.buchung.create({
+    data: {
+      event: { connect: { eventNr } },
+      gewerk: value.gewerk,
+      vereinbarteLeistung: value.vereinbarteLeistung,
+      vereinbarteMenge: value.vereinbarteMenge,
+      preis: value.preis,
+      status: value.status,
+      dienstleister:
+        value.dienstleisterNr !== null
+          ? { connect: { dienstleisterNr: value.dienstleisterNr } }
+          : {
+              create: {
+                name: value.dienstleisterName,
+                kontakt: value.dienstleisterKontakt,
+              },
+            },
+    },
+  });
+  return created.buchungNr;
+}
+
+export async function updateBuchungStatus(
+  buchungNr: number,
+  status: Buchungsstatus,
+): Promise<void> {
+  await prisma.buchung.update({ where: { buchungNr }, data: { status } });
+}
+
+export function createDienstleister(input: {
+  name: string;
+  kontakt: string | null;
+}) {
+  return prisma.dienstleister.create({ data: input });
 }

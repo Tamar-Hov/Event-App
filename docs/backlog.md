@@ -9,7 +9,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 | ID | Name | Phase | Status | BR / Entitäten |
 |---|---|---|---|---|
 | F-001 | Event anlegen und in der Übersicht pflegen | 1 | fertig | — · Event, Kunde |
-| F-002 | Dienstleister für ein Event buchen | 1 | offen | BR2 · Dienstleister, Buchung, Event |
+| F-002 | Dienstleister für ein Event buchen | 1 | fertig | BR2 · Dienstleister, Buchung, Event |
 | F-003 | Budget je Event überwachen | 1 | offen | BR3 · Event, Buchung |
 | F-004 | Aufgaben und Termine je Event planen | 1 | offen | BR5 · Aufgabe, Nutzer, Event |
 | F-005 | Anzahlung und Restzahlungen je Event abwickeln | 1 | offen | BR1 · Zahlung, Event, Buchung |

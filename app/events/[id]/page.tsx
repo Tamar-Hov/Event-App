@@ -1,15 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEvent, listKunden } from "@/lib/event-data";
+import { getEvent, listBuchungen, listKunden } from "@/lib/event-data";
 import {
   EVENTSTATUS,
   EVENTSTATUS_LABEL,
   type Eventstatus,
 } from "@/lib/events";
-import { formatDateLong, formatEuro, formatNumber } from "@/lib/format";
+import {
+  BUCHUNGSSTATUS,
+  BUCHUNGSSTATUS_LABEL,
+  pruefeBuchungsfrist,
+  type Buchungsstatus,
+} from "@/lib/buchungen";
+import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/format";
 import { EventForm } from "@/app/components/EventForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
+import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
+import { updateBuchungStatusAction } from "@/app/events/buchung-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +30,10 @@ export default async function EventDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ gespeichert?: string }>;
+  searchParams: Promise<{ gespeichert?: string; buchung?: string }>;
 }) {
   const { id } = await params;
-  const { gespeichert } = await searchParams;
+  const { gespeichert, buchung } = await searchParams;
 
   const eventNr = Number(id);
   if (!Number.isInteger(eventNr) || eventNr <= 0) notFound();
@@ -33,10 +41,23 @@ export default async function EventDetailPage({
   const event = await getEvent(eventNr);
   if (!event) notFound();
 
-  const kunden = await listKunden();
+  const [kunden, buchungen] = await Promise.all([
+    listKunden(),
+    listBuchungen(eventNr),
+  ]);
+
   const update = updateEventAction.bind(null, eventNr);
   const setStatus = updateStatusAction.bind(null, eventNr);
   const status = event.status as Eventstatus;
+
+  const frist = pruefeBuchungsfrist(
+    event.eventdatum,
+    buchungen.map((b) => ({
+      buchungNr: b.buchungNr,
+      dienstleisterName: b.dienstleisterName,
+      status: b.status as Buchungsstatus,
+    })),
+  );
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
@@ -53,6 +74,15 @@ export default async function EventDetailPage({
           role="status"
         >
           Änderungen gespeichert.
+        </p>
+      ) : null}
+
+      {buchung ? (
+        <p
+          className="mt-4 rounded-lg bg-success-soft px-4 py-3 text-sm text-success"
+          role="status"
+        >
+          Buchung gespeichert.
         </p>
       ) : null}
 
@@ -100,27 +130,202 @@ export default async function EventDetailPage({
         </div>
       </section>
 
-      <div className="mt-10">
-        <EventForm
-          action={update}
-          initialValues={{
-            kundeNr: String(event.kundeNr),
-            kundeName: event.kunde.name,
-            kundeKontakt: event.kunde.kontakt ?? "",
-            kundeWiederkehrend: event.kunde.wiederkehrend,
-            bezeichnung: event.bezeichnung,
-            eventtyp: event.eventtyp,
-            eventdatum: toDateInputValue(event.eventdatum),
-            gaestezahl: String(event.gaestezahl),
-            gesamtbudget: String(event.gesamtbudget),
-            status,
-          }}
-          kunden={kunden.map((k) => ({ kundeNr: k.kundeNr, name: k.name }))}
-          submitLabel="Änderungen speichern"
-          cancelHref="/"
+      <section className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">
+              Dienstleister &amp; Buchungen
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Alle gebuchten Dienstleister müssen spätestens 21 Tage vor dem
+              Event schriftlich bestätigt sein.
+            </p>
+          </div>
+          <Link
+            href={`/events/${eventNr}/buchungen/neu`}
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast transition hover:brightness-110"
+          >
+            <span aria-hidden>+</span> Buchung hinzufügen
+          </Link>
+        </div>
+
+        <FristHinweis
+          zustand={frist.zustand}
+          frist={frist.frist}
+          tageBisFrist={frist.tageBisFrist}
+          offene={frist.offene}
         />
+
+        {buchungen.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl text-accent">
+              ✶
+            </div>
+            <h3 className="mt-4 font-display text-lg font-semibold">
+              Noch keine Dienstleister gebucht
+            </h3>
+            <p className="mt-2 max-w-md text-sm text-muted">
+              Füge den ersten Dienstleister mit Gewerk, Leistung und Preis
+              hinzu.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3 font-medium">Gewerk</th>
+                  <th className="px-5 py-3 font-medium">Dienstleister</th>
+                  <th className="px-5 py-3 font-medium">Leistung</th>
+                  <th className="px-5 py-3 text-right font-medium">Preis</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {buchungen.map((b) => (
+                  <tr
+                    key={b.buchungNr}
+                    className="border-b border-border/60 transition last:border-0 hover:bg-surface-muted/60"
+                  >
+                    <td className="px-5 py-4 font-medium">{b.gewerk}</td>
+                    <td className="px-5 py-4">{b.dienstleisterName}</td>
+                    <td className="px-5 py-4 text-muted">
+                      {b.vereinbarteLeistung}
+                      {b.vereinbarteMenge ? (
+                        <span className="block text-xs text-muted/80">
+                          {b.vereinbarteMenge}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-5 py-4 text-right tabular-nums">
+                      {formatEuro(b.preis)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <BuchungStatusBadge status={b.status} />
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {BUCHUNGSSTATUS.map((option) => {
+                          const active = option === b.status;
+                          if (active) return null;
+                          const setBuchungStatus = updateBuchungStatusAction.bind(
+                            null,
+                            eventNr,
+                            b.buchungNr,
+                          );
+                          return (
+                            <form key={option} action={setBuchungStatus}>
+                              <input type="hidden" name="status" value={option} />
+                              <button
+                                type="submit"
+                                title={`Status auf „${BUCHUNGSSTATUS_LABEL[option]}“ setzen`}
+                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                              >
+                                {BUCHUNGSSTATUS_LABEL[option]}
+                              </button>
+                            </form>
+                          );
+                        })}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="mt-12">
+        <h2 className="font-display text-2xl font-semibold tracking-tight">
+          Event-Daten
+        </h2>
+        <div className="mt-6">
+          <EventForm
+            action={update}
+            initialValues={{
+              kundeNr: String(event.kundeNr),
+              kundeName: event.kunde.name,
+              kundeKontakt: event.kunde.kontakt ?? "",
+              kundeWiederkehrend: event.kunde.wiederkehrend,
+              bezeichnung: event.bezeichnung,
+              eventtyp: event.eventtyp,
+              eventdatum: toDateInputValue(event.eventdatum),
+              gaestezahl: String(event.gaestezahl),
+              gesamtbudget: String(event.gesamtbudget),
+              status,
+            }}
+            kunden={kunden.map((k) => ({ kundeNr: k.kundeNr, name: k.name }))}
+            submitLabel="Änderungen speichern"
+            cancelHref="/"
+          />
+        </div>
       </div>
     </main>
+  );
+}
+
+function FristHinweis({
+  zustand,
+  frist,
+  tageBisFrist,
+  offene,
+}: {
+  zustand: "erfuellt" | "offen" | "bald" | "ueberfaellig";
+  frist: Date;
+  tageBisFrist: number;
+  offene: { buchungNr: number; dienstleisterName: string; status: Buchungsstatus }[];
+}) {
+  if (offene.length === 0 && zustand === "erfuellt") {
+    return (
+      <p
+        className="mt-6 rounded-lg bg-success-soft px-4 py-3 text-sm text-success"
+        role="status"
+      >
+        Alle Dienstleister sind schriftlich bestätigt.
+      </p>
+    );
+  }
+
+  if (zustand === "ueberfaellig") {
+    return (
+      <div
+        className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+        role="alert"
+      >
+        <p className="font-medium">
+          Frist überschritten: {offene.length}{" "}
+          {offene.length === 1 ? "Dienstleister ist" : "Dienstleister sind"} noch
+          nicht schriftlich bestätigt.
+        </p>
+        <p className="mt-1">
+          Frist war am {formatDate(frist)} (21 Tage vor dem Event).{" "}
+          {offene.map((o) => o.dienstleisterName).join(", ")}
+        </p>
+      </div>
+    );
+  }
+
+  if (zustand === "bald") {
+    return (
+      <div
+        className="mt-6 rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent"
+        role="status"
+      >
+        <p className="font-medium">
+          Frist am {formatDate(frist)}: noch {tageBisFrist}{" "}
+          {tageBisFrist === 1 ? "Tag" : "Tage"}. {offene.length}{" "}
+          {offene.length === 1 ? "Dienstleister ist" : "Dienstleister sind"} noch
+          nicht schriftlich bestätigt.
+        </p>
+        <p className="mt-1">{offene.map((o) => o.dienstleisterName).join(", ")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <p className="mt-6 rounded-lg bg-surface-muted px-4 py-3 text-sm text-muted">
+      Frist zur schriftlichen Bestätigung: {formatDate(frist)} (21 Tage vor dem
+      Event).
+    </p>
   );
 }
 
