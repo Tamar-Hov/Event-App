@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { ParsedEvent, Eventstatus } from "@/lib/events";
 import type { ParsedBuchung, Buchungsstatus } from "@/lib/buchungen";
+import { berechneBudget, type BudgetKennzahlen } from "@/lib/budget";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -46,6 +47,29 @@ export function getEvent(eventNr: number) {
     where: { eventNr },
     include: { kunde: true },
   });
+}
+
+/** BR3: Kennzahlen (geplant/verplant/ausgegeben/offen) fuer ein Event. */
+export async function getEventBudget(
+  eventNr: number,
+): Promise<BudgetKennzahlen | null> {
+  const event = await prisma.event.findUnique({
+    where: { eventNr },
+    select: {
+      gesamtbudget: true,
+      budgetFreigabe: true,
+      buchungen: {
+        select: {
+          preis: true,
+          status: true,
+          istZusatzleistung: true,
+          kundenFreigabe: true,
+        },
+      },
+    },
+  });
+  if (!event) return null;
+  return berechneBudget(event);
 }
 
 export function listKunden() {
@@ -140,6 +164,8 @@ export type BuchungRow = {
   status: string;
   dienstleisterNr: number;
   dienstleisterName: string;
+  istZusatzleistung: boolean;
+  kundenFreigabe: boolean;
 };
 
 export async function listBuchungen(eventNr: number): Promise<BuchungRow[]> {
@@ -154,6 +180,8 @@ export async function listBuchungen(eventNr: number): Promise<BuchungRow[]> {
       preis: true,
       status: true,
       dienstleisterNr: true,
+      istZusatzleistung: true,
+      kundenFreigabe: true,
       dienstleister: { select: { name: true } },
     },
   });
@@ -166,6 +194,8 @@ export async function listBuchungen(eventNr: number): Promise<BuchungRow[]> {
     status: row.status,
     dienstleisterNr: row.dienstleisterNr,
     dienstleisterName: row.dienstleister.name,
+    istZusatzleistung: row.istZusatzleistung,
+    kundenFreigabe: row.kundenFreigabe,
   }));
 }
 
@@ -181,6 +211,8 @@ export async function createBuchung(
       vereinbarteMenge: value.vereinbarteMenge,
       preis: value.preis,
       status: value.status,
+      istZusatzleistung: value.istZusatzleistung,
+      kundenFreigabe: value.kundenFreigabe,
       dienstleister:
         value.dienstleisterNr !== null
           ? { connect: { dienstleisterNr: value.dienstleisterNr } }
@@ -200,6 +232,25 @@ export async function updateBuchungStatus(
   status: Buchungsstatus,
 ): Promise<void> {
   await prisma.buchung.update({ where: { buchungNr }, data: { status } });
+}
+
+/** Setzt die Kundenzustimmung fuer eine Zusatzleistung. */
+export async function setBuchungKundenFreigabe(
+  buchungNr: number,
+  kundenFreigabe: boolean,
+): Promise<void> {
+  await prisma.buchung.update({ where: { buchungNr }, data: { kundenFreigabe } });
+}
+
+/** BR3: Inhaberin hebt die 100-%-Sperre fuer ein Event auf. */
+export async function setBudgetFreigabe(
+  eventNr: number,
+  freigabe: boolean,
+): Promise<void> {
+  await prisma.event.update({
+    where: { eventNr },
+    data: { budgetFreigabe: freigabe, budgetFreigabeAm: freigabe ? new Date() : null },
+  });
 }
 
 export function createDienstleister(input: {

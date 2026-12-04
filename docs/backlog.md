@@ -10,7 +10,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 |---|---|---|---|---|
 | F-001 | Event anlegen und in der Übersicht pflegen | 1 | fertig | — · Event, Kunde |
 | F-002 | Dienstleister für ein Event buchen | 1 | fertig | BR2 · Dienstleister, Buchung, Event |
-| F-003 | Budget je Event überwachen | 1 | offen | BR3 · Event, Buchung |
+| F-003 | Budget je Event überwachen | 1 | fertig | BR3 · Event, Buchung |
 | F-004 | Aufgaben und Termine je Event planen | 1 | offen | BR5 · Aufgabe, Nutzer, Event |
 | F-005 | Anzahlung und Restzahlungen je Event abwickeln | 1 | offen | BR1 · Zahlung, Event, Buchung |
 
@@ -36,7 +36,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 
 - **F-001** – Kunde wählen, Event mit Typ, Datum, Gästezahl und Budget anlegen, Status setzen; Übersicht aller laufenden Events mit Status, Datum und Kunde (Priorität 1).
 - **F-002** – Dienstleister je Event von „angefragt“ über „zugesagt“, „schriftlich bestätigt“, „geleistet“ bis „bezahlt“ führen; wesentliche Dienstleister schriftlich bestätigt spätestens 21 Tage vor dem Event (Priorität 2).
-- **F-003** – Budget je Event: geplant, verplant, ausgegeben, offen; Warnung ab 85 %, Sperre ab 100 % bis Freigabe der Inhaberin; Zusatzleistungen bis 500 € entscheidet sie selbst (Priorität 3).
+- **F-003** – Budget je Event: geplant, verplant, ausgegeben, offen; Warnung ab 85 %, Sperre ab 100 % bis Freigabe der Inhaberin; Zusatzleistungen bis 500 € pro Event entscheidet sie selbst, darüber Zustimmung des Kunden (Priorität 3).
 - **F-004** – Aufgaben und Termine mit Fälligkeit, Verantwortlichem und Status; Termine wie Begehung, Briefing, Eventtag; hier entsteht `Nutzer` samt `rolle` (Priorität 4).
 - **F-005** – Anzahlung 30 % nach Bestätigung, Restzahlung 14 Tage vor dem Event, interne Terminreservierung vor der Anzahlung; offene Zahlungen im Blick (Priorität 5).
 - **F-006** – Verträge, Angebote, Bestätigungen und Rechnungen am Event ablegen (digital/physisch), Hinweis auf physische Originale, offene Rechnungen (Priorität 5).
@@ -51,4 +51,5 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 ## Hinweise
 
 - **Rollen und Rechte** (Priorität 7) bekommen kein eigenes Feature, sondern entstehen in F-004 (`Nutzer`, `rolle`) und werden ab F-005 in den Abläufen durchgesetzt.
-- Offene Punkte aus `SPEC.md`, die einzelne Features betreffen: Stornofristen zwischen 3 Monaten und 3 Wochen (F-010), 500-€-Grenze je Leistung oder summiert (F-003), Zugriff des Mannes auf Dienstleister-Infos im Notfall (F-011).
+- Offene Punkte aus `SPEC.md`, die einzelne Features betreffen: Stornofristen zwischen 3 Monaten und 3 Wochen (F-010), Zugriff des Mannes auf Dienstleister-Infos im Notfall (F-011).
+- Geklärt: 500-€-Grenze gilt summiert pro Event (F-003, siehe `docs/decisions.md`).

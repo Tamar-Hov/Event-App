@@ -32,3 +32,11 @@ Entscheidungen (Datum, was, warum). Diese Datei ist das Ziel des Kurzbefehls **�
 | 2026-12-04 | BR2 als reine Funktion `pruefeBuchungsfrist` in `lib/buchungen.ts` | Frist 21 Tage vor dem Event; Zustände erfuellt/offen/bald/ueberfaellig, dadurch gut testbar und in der Oberfläche nur Darstellung. |
 | 2026-12-04 | F-002: Status-Schnellwechsel je Buchung über kleine Formulare auf der Detailseite | Gleiches Muster wie beim Event-Status; ein Klick statt Formular. |
 | 2026-12-04 | F-002: Warnfenster „bald" = 7 Tage vor der 21-Tage-Frist | `SPEC.md` nennt nur die 21-Tage-Grenze; die Vorwarnung ist eine eigene Festlegung, damit die Inhaberin rechtzeitig nachfassen kann. |
+| 2026-12-04 | F-003-Datenmodell: `Event.budgetFreigabe`/`budgetFreigabeAm`, `Buchung.istZusatzleistung`/`kundenFreigabe` | Sperre braucht einen Freigabe-Status, Zusatzleistungen ein Häkchen für die Kundenzustimmung. |
+| 2026-12-04 | F-003: Kennzahlen geplant/verplant/ausgegeben/offen als reine Funktion `berechneBudget` in `lib/budget.ts` | BR3 ist rechenlastig; getrennt von der Oberfläche gut testbar, gleiches Muster wie `lib/buchungen.ts`. |
+| 2026-12-04 | F-003: Ampel unter 85 % ok, ab 85 % Warnung, ab 100 % Sperre | BR3. „Ausgegeben" = Summe der Buchungen mit Status `bezahlt`. |
+| 2026-12-04 | F-003: 500-€-Grenze pro Event kumuliert, nicht je Leistung | Klärung mit der Inhaberin: Summe aller Zusatzleistungen eines Events; bis 500 € entscheidet sie allein, darüber Zustimmung des Kunden. |
+| 2026-12-04 | F-003: Kundenzustimmung als Häkchen je Zusatzleistung (`Buchung.kundenFreigabe`) | Klärung mit der Inhaberin: Zustimmung wird festgehalten, damit nachvollziehbar bleibt, ob sie vorliegt. |
+| 2026-12-04 | F-003: Sperre ab genau 100 %, Freigabe durch die Inhaberin per Button, Aufhebung möglich | Klärung mit der Inhaberin. Freigabe ist jederzeit zurücknehmbar. |
+| 2026-12-04 | F-003: Sperre und Zusatzleistungsgrenze werden in `createBuchungAction` erzwungen | Die Regel gilt für den Ablauf, nicht nur die Anzeige; so kann keine Buchung die Grenze umgehen. |
+| 2026-12-04 | BR3-Tests in `test/budget.test.ts` (13 Fälle) plus 4 Ablauffälle in `test/buchung-actions.test.ts` | `AGENTS.md`: für jede Business Rule mindestens ein Test; deckt Kennzahlen, Ampel, Sperre/Freigabe, Zusatzgrenze und Randfälle ab. |

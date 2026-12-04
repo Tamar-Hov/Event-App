@@ -10,7 +10,17 @@ import {
   type BuchungInput,
   type Buchungsstatus,
 } from "@/lib/buchungen";
-import { createBuchung, updateBuchungStatus } from "@/lib/event-data";
+import {
+  pruefeBudgetNeubuchung,
+  pruefeNeueZusatzleistung,
+} from "@/lib/budget";
+import {
+  createBuchung,
+  getEventBudget,
+  setBuchungKundenFreigabe,
+  setBudgetFreigabe,
+  updateBuchungStatus,
+} from "@/lib/event-data";
 
 export type BuchungFormState = {
   errors: BuchungFieldErrors;
@@ -28,6 +38,29 @@ export async function createBuchungAction(
 
   if (!result.ok) {
     return { errors: result.errors, values };
+  }
+
+  const budget = await getEventBudget(eventNr);
+  if (budget) {
+    const sperre = pruefeBudgetNeubuchung(budget);
+    if (!sperre.erlaubt) {
+      return { errors: {}, values, message: sperre.grund };
+    }
+
+    if (result.value.istZusatzleistung) {
+      const bisherigeSumme = budget.zusatzSumme;
+      const zusatz = pruefeNeueZusatzleistung({
+        bisherigeSumme,
+        preis: result.value.preis,
+        kundenFreigabe: result.value.kundenFreigabe,
+      });
+      if (zusatz.fehler) {
+        return {
+          errors: { kundenFreigabe: zusatz.fehler },
+          values,
+        };
+      }
+    }
   }
 
   try {
@@ -53,5 +86,27 @@ export async function updateBuchungStatusAction(
   const status = String(formData.get("status") ?? "");
   if (!BUCHUNGSSTATUS.includes(status as Buchungsstatus)) return;
   await updateBuchungStatus(buchungNr, status as Buchungsstatus);
+  revalidatePath(`/events/${eventNr}`);
+}
+
+/** BR3: Inhaberin gibt das zu 100 % verplante Budget wieder frei. */
+export async function setBudgetFreigabeAction(
+  eventNr: number,
+  formData: FormData,
+): Promise<void> {
+  const freigabe = String(formData.get("freigabe") ?? "") === "1";
+  await setBudgetFreigabe(eventNr, freigabe);
+  revalidatePath("/");
+  revalidatePath(`/events/${eventNr}`);
+}
+
+/** Haekchen „Kunde hat der Zusatzleistung zugestimmt“. */
+export async function setKundenFreigabeAction(
+  eventNr: number,
+  buchungNr: number,
+  formData: FormData,
+): Promise<void> {
+  const freigabe = String(formData.get("kundenFreigabe") ?? "") === "1";
+  await setBuchungKundenFreigabe(buchungNr, freigabe);
   revalidatePath(`/events/${eventNr}`);
 }

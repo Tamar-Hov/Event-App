@@ -53,6 +53,8 @@ export type BuchungInput = {
   vereinbarteMenge: string;
   preis: string;
   status: string;
+  istZusatzleistung: boolean;
+  kundenFreigabe: boolean;
 };
 
 export type BuchungFieldErrors = Partial<Record<keyof BuchungInput, string>>;
@@ -66,6 +68,8 @@ export type ParsedBuchung = {
   vereinbarteMenge: string | null;
   preis: number;
   status: Buchungsstatus;
+  istZusatzleistung: boolean;
+  kundenFreigabe: boolean;
 };
 
 export const EMPTY_BUCHUNG_INPUT: BuchungInput = {
@@ -77,6 +81,8 @@ export const EMPTY_BUCHUNG_INPUT: BuchungInput = {
   vereinbarteMenge: "",
   preis: "0",
   status: "angefragt",
+  istZusatzleistung: false,
+  kundenFreigabe: false,
 };
 
 function parseNumber(value: string): number | null {
@@ -137,6 +143,8 @@ export function validateBuchungInput(
       vereinbarteMenge: input.vereinbarteMenge.trim() || null,
       preis: preis as number,
       status: input.status as Buchungsstatus,
+      istZusatzleistung: input.istZusatzleistung,
+      kundenFreigabe: input.kundenFreigabe,
     },
   };
 }
@@ -151,6 +159,8 @@ export function inputFromFormData(formData: FormData): BuchungInput {
     vereinbarteMenge: String(formData.get("vereinbarteMenge") ?? ""),
     preis: String(formData.get("preis") ?? ""),
     status: String(formData.get("status") ?? ""),
+    istZusatzleistung: formData.get("istZusatzleistung") === "on",
+    kundenFreigabe: formData.get("kundenFreigabe") === "on",
   };
 }
 

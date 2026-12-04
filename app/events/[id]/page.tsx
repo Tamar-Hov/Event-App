@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEvent, listBuchungen, listKunden } from "@/lib/event-data";
+import {
+  getEvent,
+  getEventBudget,
+  listBuchungen,
+  listKunden,
+} from "@/lib/event-data";
 import {
   EVENTSTATUS,
   EVENTSTATUS_LABEL,
@@ -16,8 +21,12 @@ import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/form
 import { EventForm } from "@/app/components/EventForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
+import { BudgetCard } from "@/app/components/BudgetCard";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
-import { updateBuchungStatusAction } from "@/app/events/buchung-actions";
+import {
+  setKundenFreigabeAction,
+  updateBuchungStatusAction,
+} from "@/app/events/buchung-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +50,10 @@ export default async function EventDetailPage({
   const event = await getEvent(eventNr);
   if (!event) notFound();
 
-  const [kunden, buchungen] = await Promise.all([
+  const [kunden, buchungen, budget] = await Promise.all([
     listKunden(),
     listBuchungen(eventNr),
+    getEventBudget(eventNr),
   ]);
 
   const update = updateEventAction.bind(null, eventNr);
@@ -102,8 +112,10 @@ export default async function EventDetailPage({
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-3">
         <Summary label="Kunde" value={event.kunde.name} />
         <Summary label="Gäste" value={formatNumber(event.gaestezahl)} />
-        <Summary label="Budget" value={formatEuro(event.gesamtbudget)} />
+        <Summary label="Geplantes Budget" value={formatEuro(event.gesamtbudget)} />
       </dl>
+
+      {budget ? <BudgetCard eventNr={eventNr} budget={budget} /> : null}
 
       <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-sm font-medium text-muted">Status schnell ändern</h2>
@@ -196,12 +208,46 @@ export default async function EventDetailPage({
                           {b.vereinbarteMenge}
                         </span>
                       ) : null}
+                      {b.istZusatzleistung ? (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+                          Zusatzleistung
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-5 py-4 text-right tabular-nums">
                       {formatEuro(b.preis)}
                     </td>
                     <td className="px-5 py-4">
                       <BuchungStatusBadge status={b.status} />
+                      {b.istZusatzleistung ? (
+                        <form
+                          action={setKundenFreigabeAction.bind(
+                            null,
+                            eventNr,
+                            b.buchungNr,
+                          )}
+                          className="mt-2"
+                        >
+                          <input
+                            type="hidden"
+                            name="kundenFreigabe"
+                            value={b.kundenFreigabe ? "0" : "1"}
+                          />
+                          <button
+                            type="submit"
+                            className={
+                              b.kundenFreigabe
+                                ? "rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-medium text-success"
+                                : "rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                            }
+                            title="Kundenzustimmung für diese Zusatzleistung umschalten"
+                          >
+                            {b.kundenFreigabe
+                              ? "Kunde hat zugestimmt"
+                              : "Kundenzustimmung offen"}
+                          </button>
+                        </form>
+                      ) : null}
                       <div className="mt-2 flex flex-wrap gap-1">
                         {BUCHUNGSSTATUS.map((option) => {
                           const active = option === b.status;

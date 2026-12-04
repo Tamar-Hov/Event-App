@@ -54,6 +54,22 @@ async function makeEvent(): Promise<number> {
   return data.createEvent(parsed.value);
 }
 
+async function makeEventMitBudget(gesamtbudget: string): Promise<number> {
+  const parsed = events.validateEventInput({
+    ...events.EMPTY_EVENT_INPUT,
+    kundeName: "Stadt Musterstadt",
+    bezeichnung: "Kleines Event",
+    eventtyp: "Tagung",
+    eventdatum: "2026-06-15",
+    gaestezahl: "20",
+    gesamtbudget,
+    status: "Anfrage",
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) throw new Error("Event ungültig");
+  return data.createEvent(parsed.value);
+}
+
 test("createBuchungAction: legt Buchung an und leitet zur Detailseite", async () => {
   const eventNr = await makeEvent();
 
@@ -157,4 +173,95 @@ test("updateBuchungStatusAction: setzt Status nur bei gültigem Wert", async () 
     "schriftlichBestaetigt",
     "ungültiger Status wird ignoriert",
   );
+});
+
+test("BR3: Buchung bei gesperrtem Budget (100 %) wird abgelehnt", async () => {
+  const eventNr = await makeEventMitBudget("1000");
+
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields({ preis: "1000" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+
+  const result = await actions.createBuchungAction(
+    eventNr,
+    { errors: {}, values: {} as never },
+    formData(validFields({ preis: "50" })),
+  );
+  assert.ok(result.message, "Sperrhinweis wird zurückgegeben");
+  assert.equal((await data.listBuchungen(eventNr)).length, 1);
+});
+
+test("BR3: nach Freigabe der Inhaberin ist die Buchung wieder erlaubt", async () => {
+  const eventNr = await makeEventMitBudget("1000");
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields({ preis: "1000" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+
+  await actions.setBudgetFreigabeAction(eventNr, formData({ freigabe: "1" }));
+
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields({ preis: "50" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  assert.equal((await data.listBuchungen(eventNr)).length, 2);
+});
+
+test("BR3: Zusatzleistung ueber 500 € ohne Kundenzustimmung wird abgelehnt", async () => {
+  const eventNr = await makeEvent();
+
+  const result = await actions.createBuchungAction(
+    eventNr,
+    { errors: {}, values: {} as never },
+    formData(
+      validFields({
+        preis: "600",
+        istZusatzleistung: "on",
+        kundenFreigabe: "",
+      }),
+    ),
+  );
+  assert.ok(result.errors.kundenFreigabe, "Feldfehler zur Kundenzustimmung");
+  assert.equal((await data.listBuchungen(eventNr)).length, 0);
+});
+
+test("BR3: Zusatzleistung ueber 500 € mit Kundenzustimmung wird gespeichert", async () => {
+  const eventNr = await makeEvent();
+
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(
+          validFields({
+            preis: "600",
+            istZusatzleistung: "on",
+            kundenFreigabe: "on",
+          }),
+        ),
+      ),
+    /NEXT_REDIRECT/,
+  );
+
+  const list = await data.listBuchungen(eventNr);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].istZusatzleistung, true);
+  assert.equal(list[0].kundenFreigabe, true);
 });

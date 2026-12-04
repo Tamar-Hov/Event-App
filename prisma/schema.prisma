@@ -49,6 +49,8 @@ model Event {
   eventdatum            DateTime
   gaestezahl            Int         @default(0)
   gesamtbudget          Float       @default(0)
+  budgetFreigabe        Boolean     @default(false)
+  budgetFreigabeAm      DateTime?
   nachgespraechGefuehrt Boolean     @default(false)
   status                Eventstatus @default(Anfrage)
   buchungen             Buchung[]
@@ -77,4 +79,6 @@ model Buchung {
   vereinbarteMenge    String?
   preis               Float          @default(0)
   status              Buchungsstatus  @default(angefragt)
+  istZusatzleistung   Boolean        @default(false)
+  kundenFreigabe      Boolean        @default(false)
 }
