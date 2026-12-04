@@ -17,10 +17,12 @@ import {
 import {
   createBuchung,
   getEventBudget,
+  istAnzahlungBezahlt,
   setBuchungKundenFreigabe,
   setBudgetFreigabe,
   updateBuchungStatus,
 } from "@/lib/event-data";
+import { pruefeAnzahlungspflicht } from "@/lib/zahlungen";
 
 export type BuchungFormState = {
   errors: BuchungFieldErrors;
@@ -78,15 +80,41 @@ export async function createBuchungAction(
   redirect(`/events/${eventNr}?buchung=1`);
 }
 
+export type BuchungStatusState = {
+  warnung?: string;
+  zielStatus?: string;
+};
+
+/**
+ * BR1: Ab "zugesagt" braucht eine Buchung die bezahlte Anzahlung. Fehlt sie,
+ * wird der Wechsel nicht hart blockiert, sondern als Warnung zurückgegeben
+ * und erst nach bewusster Bestätigung (bestaetigt=1) gesetzt. "angefragt"
+ * ist ohne Anzahlung erlaubt.
+ */
 export async function updateBuchungStatusAction(
   eventNr: number,
   buchungNr: number,
+  _prev: BuchungStatusState,
   formData: FormData,
-): Promise<void> {
+): Promise<BuchungStatusState> {
   const status = String(formData.get("status") ?? "");
-  if (!BUCHUNGSSTATUS.includes(status as Buchungsstatus)) return;
+  if (!BUCHUNGSSTATUS.includes(status as Buchungsstatus)) return {};
+
+  const bestaetigt = String(formData.get("bestaetigt") ?? "") === "1";
+  if (status !== "angefragt" && !bestaetigt) {
+    const anzahlungBezahlt = await istAnzahlungBezahlt(eventNr);
+    const pruefung = pruefeAnzahlungspflicht({
+      buchungsstatus: status,
+      anzahlungBezahlt,
+    });
+    if (pruefung.warnung) {
+      return { warnung: pruefung.grund, zielStatus: status };
+    }
+  }
+
   await updateBuchungStatus(buchungNr, status as Buchungsstatus);
   revalidatePath(`/events/${eventNr}`);
+  return {};
 }
 
 /** BR3: Inhaberin gibt das zu 100 % verplante Budget wieder frei. */

@@ -156,7 +156,8 @@ test("updateBuchungStatusAction: setzt Status nur bei gültigem Wert", async () 
   await actions.updateBuchungStatusAction(
     eventNr,
     buchung.buchungNr,
-    formData({ status: "schriftlichBestaetigt" }),
+    {},
+    formData({ status: "schriftlichBestaetigt", bestaetigt: "1" }),
   );
   assert.equal(
     (await data.listBuchungen(eventNr))[0].status,
@@ -166,6 +167,7 @@ test("updateBuchungStatusAction: setzt Status nur bei gültigem Wert", async () 
   await actions.updateBuchungStatusAction(
     eventNr,
     buchung.buchungNr,
+    {},
     formData({ status: "Unfug" }),
   );
   assert.equal(

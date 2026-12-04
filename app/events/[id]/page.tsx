@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import {
   getEvent,
   getEventBudget,
+  getZahlungsuebersicht,
+  istAnzahlungBezahlt,
   listAufgaben,
   listBuchungen,
   listKunden,
+  listZahlungen,
 } from "@/lib/event-data";
 import {
   EVENTSTATUS,
@@ -13,8 +16,6 @@ import {
   type Eventstatus,
 } from "@/lib/events";
 import {
-  BUCHUNGSSTATUS,
-  BUCHUNGSSTATUS_LABEL,
   pruefeBuchungsfrist,
   type Buchungsstatus,
 } from "@/lib/buchungen";
@@ -24,18 +25,28 @@ import {
   sortiereAufgaben,
   pruefeFrist,
 } from "@/lib/aufgaben";
+import {
+  ZAHLUNGSART_LABEL,
+  ZAHLUNGSRICHTUNG_LABEL,
+  pruefeZahlungsfrist,
+  type Zahlungsart,
+  type Zahlungsrichtung,
+} from "@/lib/zahlungen";
 import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/format";
 import { EventForm } from "@/app/components/EventForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
 import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
 import { BudgetCard } from "@/app/components/BudgetCard";
+import { ZahlungStatusBadge } from "@/app/components/ZahlungStatusBadge";
+import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
 import {
   setKundenFreigabeAction,
   updateBuchungStatusAction,
 } from "@/app/events/buchung-actions";
 import { updateAufgabeStatusAction } from "@/app/events/aufgabe-actions";
+import { updateZahlungStatusAction } from "@/app/events/zahlung-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,10 +63,11 @@ export default async function EventDetailPage({
     gespeichert?: string;
     buchung?: string;
     aufgabe?: string;
+    zahlung?: string;
   }>;
 }) {
   const { id } = await params;
-  const { gespeichert, buchung, aufgabe } = await searchParams;
+  const { gespeichert, buchung, aufgabe, zahlung } = await searchParams;
 
   const eventNr = Number(id);
   if (!Number.isInteger(eventNr) || eventNr <= 0) notFound();
@@ -63,14 +75,18 @@ export default async function EventDetailPage({
   const event = await getEvent(eventNr);
   if (!event) notFound();
 
-  const [kunden, buchungen, budget, aufgabenRoh] = await Promise.all([
+  const [kunden, buchungen, budget, aufgabenRoh, zahlungen, anzahlungBezahlt] =
+    await Promise.all([
     listKunden(),
     listBuchungen(eventNr),
     getEventBudget(eventNr),
     listAufgaben(eventNr),
+    listZahlungen(eventNr),
+    istAnzahlungBezahlt(eventNr),
   ]);
 
   const aufgaben = sortiereAufgaben(aufgabenRoh);
+  const zahlungsuebersicht = await getZahlungsuebersicht(eventNr);
 
   const update = updateEventAction.bind(null, eventNr);
   const setStatus = updateStatusAction.bind(null, eventNr);
@@ -118,6 +134,15 @@ export default async function EventDetailPage({
           role="status"
         >
           Aufgabe gespeichert.
+        </p>
+      ) : null}
+
+      {zahlung ? (
+        <p
+          className="mt-4 rounded-lg bg-success-soft px-4 py-3 text-sm text-success"
+          role="status"
+        >
+          Zahlung gespeichert.
         </p>
       ) : null}
 
@@ -192,6 +217,17 @@ export default async function EventDetailPage({
           tageBisFrist={frist.tageBisFrist}
           offene={frist.offene}
         />
+
+        {!anzahlungBezahlt ? (
+          <p
+            className="mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent"
+            role="status"
+          >
+            Noch keine bezahlte Anzahlung. Buchungen ab Status „zugesagt“
+            brauchen die Anzahlung von 30 %; ohne Anzahlung keine verbindliche
+            Buchung.
+          </p>
+        ) : null}
 
         {buchungen.length === 0 ? (
           <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
@@ -273,29 +309,14 @@ export default async function EventDetailPage({
                           </button>
                         </form>
                       ) : null}
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {BUCHUNGSSTATUS.map((option) => {
-                          const active = option === b.status;
-                          if (active) return null;
-                          const setBuchungStatus = updateBuchungStatusAction.bind(
-                            null,
-                            eventNr,
-                            b.buchungNr,
-                          );
-                          return (
-                            <form key={option} action={setBuchungStatus}>
-                              <input type="hidden" name="status" value={option} />
-                              <button
-                                type="submit"
-                                title={`Status auf „${BUCHUNGSSTATUS_LABEL[option]}“ setzen`}
-                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
-                              >
-                                {BUCHUNGSSTATUS_LABEL[option]}
-                              </button>
-                            </form>
-                          );
-                        })}
-                      </div>
+                      <BuchungStatusWechsel
+                        action={updateBuchungStatusAction.bind(
+                          null,
+                          eventNr,
+                          b.buchungNr,
+                        )}
+                        aktuellerStatus={b.status}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -447,6 +468,174 @@ export default async function EventDetailPage({
         )}
       </section>
 
+      <section className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">
+              Zahlungen
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Anzahlung 30 % nach Bestätigung, Restzahlung 14 Tage vor dem
+              Event. Eingehende Zahlungen kommen vom Kunden, ausgehende gehen an
+              Dienstleister.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/events/${eventNr}/zahlungen/neu?art=Anzahlung`}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast transition hover:brightness-110"
+            >
+              <span aria-hidden>+</span> Anzahlung (30 %)
+            </Link>
+            <Link
+              href={`/events/${eventNr}/zahlungen/neu?art=Restzahlung`}
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium transition hover:border-accent hover:text-accent"
+            >
+              Restzahlung
+            </Link>
+            <Link
+              href={`/events/${eventNr}/zahlungen/neu`}
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium transition hover:border-accent hover:text-accent"
+            >
+              Andere Zahlung
+            </Link>
+          </div>
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-4">
+          <Kennzahl
+            label="Eingehend geplant"
+            value={formatEuro(zahlungsuebersicht.erwartetEingehend)}
+          />
+          <Kennzahl
+            label="Vom Kunden erhalten"
+            value={formatEuro(zahlungsuebersicht.bezahltEingehend)}
+          />
+          <Kennzahl
+            label="Noch offen (Kunde)"
+            value={formatEuro(zahlungsuebersicht.offenEingehend)}
+            muted
+          />
+          <Kennzahl
+            label="Offen (Dienstleister)"
+            value={formatEuro(zahlungsuebersicht.offenAusgehend)}
+            muted
+          />
+        </dl>
+
+        {zahlungen.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl text-accent">
+              ✶
+            </div>
+            <h3 className="mt-4 font-display text-lg font-semibold">
+              Noch keine Zahlungen
+            </h3>
+            <p className="mt-2 max-w-md text-sm text-muted">
+              Lege die Anzahlung an, sobald der Kunde bestätigt hat. Ohne
+              Anzahlung ist keine verbindliche Dienstleisterbuchung möglich.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3 font-medium">Art</th>
+                  <th className="px-5 py-3 font-medium">Richtung</th>
+                  <th className="px-5 py-3 text-right font-medium">Betrag</th>
+                  <th className="px-5 py-3 font-medium">Fälligkeit</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {zahlungen.map((z) => {
+                  const frist = pruefeZahlungsfrist({
+                    faelligkeit: z.faelligkeit,
+                    status: z.status,
+                  });
+                  return (
+                    <tr
+                      key={z.zahlungNr}
+                      className="border-b border-border/60 transition last:border-0 hover:bg-surface-muted/60"
+                    >
+                      <td className="px-5 py-4 font-medium">
+                        {ZAHLUNGSART_LABEL[z.zahlungsart as Zahlungsart] ??
+                          z.zahlungsart}
+                      </td>
+                      <td className="px-5 py-4 text-muted">
+                        {ZAHLUNGSRICHTUNG_LABEL[
+                          z.richtung as Zahlungsrichtung
+                        ] ?? z.richtung}
+                      </td>
+                      <td className="px-5 py-4 text-right tabular-nums">
+                        {formatEuro(z.betrag)}
+                      </td>
+                      <td className="px-5 py-4 tabular-nums">
+                        {z.faelligkeit ? (
+                          <span
+                            className={
+                              frist.zustand === "ueberfaellig"
+                                ? "font-medium text-danger"
+                                : ""
+                            }
+                          >
+                            {formatDate(z.faelligkeit)}
+                            {frist.zustand === "ueberfaellig" ? (
+                              <span className="block text-xs">überfällig</span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="text-muted">ohne Datum</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <ZahlungStatusBadge status={z.status} />
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {z.status !== "bezahlt" ? (
+                            <form
+                              action={updateZahlungStatusAction.bind(
+                                null,
+                                eventNr,
+                                z.zahlungNr,
+                              )}
+                            >
+                              <input type="hidden" name="status" value="bezahlt" />
+                              <button
+                                type="submit"
+                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                              >
+                                Als bezahlt markieren
+                              </button>
+                            </form>
+                          ) : (
+                            <form
+                              action={updateZahlungStatusAction.bind(
+                                null,
+                                eventNr,
+                                z.zahlungNr,
+                              )}
+                            >
+                              <input type="hidden" name="status" value="offen" />
+                              <button
+                                type="submit"
+                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                              >
+                                Wieder auf offen
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <div className="mt-12">
         <h2 className="font-display text-2xl font-semibold tracking-tight">
           Event-Daten
@@ -547,6 +736,27 @@ function Summary({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 font-medium tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function Kennzahl({
+  label,
+  value,
+  muted,
+}: {
+  label: string;
+  value: string;
+  muted?: boolean;
+}) {
+  return (
+    <div>
+      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
+      <dd
+        className={`mt-1 text-lg font-medium tabular-nums ${muted ? "text-muted" : ""}`}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

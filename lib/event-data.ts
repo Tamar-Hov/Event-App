@@ -8,6 +8,11 @@ import {
   type Nutzerrolle,
 } from "@/lib/aufgaben";
 import { berechneBudget, type BudgetKennzahlen } from "@/lib/budget";
+import {
+  berechneBuchungStatusAusZahlungen,
+  type ParsedZahlung,
+  type Zahlungsstatus,
+} from "@/lib/zahlungen";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -361,4 +366,144 @@ export async function updateAufgabeStatus(
   status: Aufgabenstatus,
 ): Promise<void> {
   await prisma.aufgabe.update({ where: { aufgabeNr }, data: { status } });
+}
+
+export type ZahlungRow = {
+  zahlungNr: number;
+  buchungNr: number | null;
+  richtung: string;
+  zahlungsart: string;
+  betrag: number;
+  faelligkeit: Date | null;
+  status: string;
+  bezahltAm: Date | null;
+};
+
+export async function listZahlungen(eventNr: number): Promise<ZahlungRow[]> {
+  const rows = await prisma.zahlung.findMany({
+    where: { eventNr },
+    orderBy: [{ faelligkeit: "asc" }, { zahlungNr: "asc" }],
+    select: {
+      zahlungNr: true,
+      buchungNr: true,
+      richtung: true,
+      zahlungsart: true,
+      betrag: true,
+      faelligkeit: true,
+      status: true,
+      bezahltAm: true,
+    },
+  });
+  return rows;
+}
+
+export type Zahlungsuebersicht = {
+  /** Summe der eingehenden Zahlungen (Kunde an uns). */
+  erwartetEingehend: number;
+  /** Summe der bereits bezahlten eingehenden Zahlungen. */
+  bezahltEingehend: number;
+  /** Offene eingehende Zahlungen (Kunde schuldet noch). */
+  offenEingehend: number;
+  /** Summe der ausgehenden Zahlungen (wir an Dienstleister). */
+  erwartetAusgehend: number;
+  /** Summe der bereits bezahlten ausgehenden Zahlungen. */
+  bezahltAusgehend: number;
+  /** Offene ausgehende Zahlungen (wir schulden noch). */
+  offenAusgehend: number;
+  /** Anzahl der Zahlungen mit Status "offen". */
+  anzahlOffen: number;
+};
+
+function summe(zahlen: ZahlungRow[]): number {
+  return Math.round(zahlen.reduce((sum, z) => sum + z.betrag, 0) * 100) / 100;
+}
+
+export async function getZahlungsuebersicht(
+  eventNr: number,
+): Promise<Zahlungsuebersicht> {
+  const zahlungen = await listZahlungen(eventNr);
+  const eingehend = zahlungen.filter((z) => z.richtung === "eingehend");
+  const ausgehend = zahlungen.filter((z) => z.richtung === "ausgehend");
+  const bezahlt = (rows: ZahlungRow[]) =>
+    rows.filter((z) => z.status === "bezahlt");
+
+  return {
+    erwartetEingehend: summe(eingehend),
+    bezahltEingehend: summe(bezahlt(eingehend)),
+    offenEingehend: summe(
+      eingehend.filter((z) => z.status !== "bezahlt"),
+    ),
+    erwartetAusgehend: summe(ausgehend),
+    bezahltAusgehend: summe(bezahlt(ausgehend)),
+    offenAusgehend: summe(
+      ausgehend.filter((z) => z.status !== "bezahlt"),
+    ),
+    anzahlOffen: zahlungen.filter((z) => z.status !== "bezahlt").length,
+  };
+}
+
+/** true, wenn mindestens eine Anzahlung (eingehend) bezahlt ist. */
+export async function istAnzahlungBezahlt(eventNr: number): Promise<boolean> {
+  const anzahlung = await prisma.zahlung.findFirst({
+    where: { eventNr, zahlungsart: "Anzahlung", status: "bezahlt" },
+    select: { zahlungNr: true },
+  });
+  return anzahlung !== null;
+}
+
+/**
+ * "Eine Wahrheit" zwischen ausgehenden Zahlungen und Buchung:
+ * Eine Buchung ist bezahlt, wenn sie mindestens eine ausgehende Zahlung hat
+ * und alle ihre ausgehenden Zahlungen bezahlt sind. Sonst "geleistet".
+ * Buchungen ohne ausgehende Zahlungen werden nicht verändert.
+ */
+async function syncBuchungStatusAusZahlungen(buchungNr: number): Promise<void> {
+  const zahlungen = await prisma.zahlung.findMany({
+    where: { buchungNr, richtung: "ausgehend" },
+    select: { status: true },
+  });
+  const neuerStatus = berechneBuchungStatusAusZahlungen(zahlungen);
+  if (neuerStatus === null) return;
+  await prisma.buchung.update({
+    where: { buchungNr },
+    data: { status: neuerStatus },
+  });
+}
+
+export async function createZahlung(
+  eventNr: number,
+  value: ParsedZahlung,
+): Promise<number> {
+  const created = await prisma.zahlung.create({
+    data: {
+      event: { connect: { eventNr } },
+      buchung:
+        value.buchungNr !== null
+          ? { connect: { buchungNr: value.buchungNr } }
+          : undefined,
+      richtung: value.richtung,
+      zahlungsart: value.zahlungsart,
+      betrag: value.betrag,
+      faelligkeit: value.faelligkeit,
+      status: value.status,
+      bezahltAm: value.status === "bezahlt" ? new Date() : null,
+    },
+  });
+  if (value.buchungNr !== null) {
+    await syncBuchungStatusAusZahlungen(value.buchungNr);
+  }
+  return created.zahlungNr;
+}
+
+export async function updateZahlungStatus(
+  zahlungNr: number,
+  status: Zahlungsstatus,
+): Promise<void> {
+  const zahlung = await prisma.zahlung.update({
+    where: { zahlungNr },
+    data: { status, bezahltAm: status === "bezahlt" ? new Date() : null },
+  });
+  if (zahlung.buchungNr !== null) {
+    await syncBuchungStatusAusZahlungen(zahlung.buchungNr);
+  }
 }

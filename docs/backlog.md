@@ -12,7 +12,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 | F-002 | Dienstleister für ein Event buchen | 1 | fertig | BR2 · Dienstleister, Buchung, Event |
 | F-003 | Budget je Event überwachen | 1 | fertig | BR3 · Event, Buchung |
 | F-004 | Aufgaben und Termine je Event planen | 1 | fertig | BR5 · Aufgabe, Nutzer, Event |
-| F-005 | Anzahlung und Restzahlungen je Event abwickeln | 1 | offen | BR1 · Zahlung, Event, Buchung |
+| F-005 | Anzahlung und Restzahlungen je Event abwickeln | 1 | fertig | BR1 · Zahlung, Event, Buchung |
 
 ## Phase 2
 
@@ -50,6 +50,6 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 
 ## Hinweise
 
-- **Rollen und Rechte** (Priorität 7) bekommen kein eigenes Feature, sondern entstehen in F-004 (`Nutzer`, `rolle`) und werden ab F-005 in den Abläufen durchgesetzt.
+- **Rollen und Rechte** (Priorität 7) bekommen kein eigenes Feature, sondern entstehen in F-004 (`Nutzer`, `rolle`). Die Durchsetzung je Rolle gehört in den lesenden Zugriff (F-011); in Phase 1 wird `rolle` nur gepflegt, noch nicht durchgesetzt.
 - Offene Punkte aus `SPEC.md`, die einzelne Features betreffen: Stornofristen zwischen 3 Monaten und 3 Wochen (F-010), Zugriff des Mannes auf Dienstleister-Infos im Notfall (F-011).
 - Geklärt: 500-€-Grenze gilt summiert pro Event (F-003, siehe `docs/decisions.md`).

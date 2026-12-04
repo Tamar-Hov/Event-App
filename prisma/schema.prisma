@@ -48,6 +48,23 @@ enum Aufgabenstatus {
   erledigt
 }
 
+enum Zahlungsrichtung {
+  eingehend
+  ausgehend
+}
+
+enum Zahlungsart {
+  Anzahlung
+  Restzahlung
+  Schlussrechnung
+  Dienstleisterrechnung
+}
+
+enum Zahlungsstatus {
+  offen
+  bezahlt
+}
+
 model Kunde {
   kundeNr       Int      @id @default(autoincrement())
   name          String
@@ -72,6 +89,7 @@ model Event {
   buchungen             Buchung[]
   aufgaben              Aufgabe[]
   nutzer                Nutzer[]
+  zahlungen             Zahlung[]
 }
 
 model Dienstleister {
@@ -99,6 +117,21 @@ model Buchung {
   status              Buchungsstatus  @default(angefragt)
   istZusatzleistung   Boolean        @default(false)
   kundenFreigabe      Boolean        @default(false)
+  zahlungen           Zahlung[]
+}
+
+model Zahlung {
+  zahlungNr   Int              @id @default(autoincrement())
+  event       Event            @relation(fields: [eventNr], references: [eventNr])
+  eventNr     Int
+  buchung     Buchung?         @relation(fields: [buchungNr], references: [buchungNr])
+  buchungNr   Int?
+  richtung    Zahlungsrichtung
+  zahlungsart Zahlungsart
+  betrag      Float            @default(0)
+  faelligkeit DateTime?
+  status      Zahlungsstatus   @default(offen)
+  bezahltAm   DateTime?
 }
 
 model Nutzer {
