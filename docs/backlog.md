@@ -56,8 +56,10 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 
 ## Nachträgliche Anpassungen (2026-12-13)
 
-Die Features F-001, F-002, F-003 und F-005 bleiben **fertig**; folgende Regeln kamen hinzu:
+Die Features F-001, F-002, F-003, F-004 und F-005 bleiben **fertig**; folgende Regeln kamen hinzu:
 
 - **F-003** – Der Zusatzleistungs-Block im Buchungsformular erscheint nur noch bei verbrauchtem Budget (100 %, Status „Sperre“), dann mit der Frage „Möchten Sie Zusatzleistungen hinzufügen?“.
 - **F-005 → F-001** – Ist die eingehende Anzahlung bezahlt, wandert ein Event von „Anfrage“ automatisch auf „Planung“ (nur vorwärts).
 - **F-001 / F-002** – Event- und Dienstleisterstatus sind nur vorwärts wählbar und nur mit dem Pflicht-Häkchen „Sind Sie sicher, dass Sie den Status ändern wollen? Diese Aktion ist nicht rückgängig zu machen.“; die Knopfreihe „Status schnell ändern“ entfällt.
+- **F-004** – Aufgabenstatus nur vorwärts (offen → erledigt) und nur mit demselben Pflicht-Häkchen.
+- **F-005** – Zahlungsstatus nur vorwärts (offen → bezahlt) und nur mit demselben Pflicht-Häkchen; der Knopf „Wieder auf offen“ entfällt.

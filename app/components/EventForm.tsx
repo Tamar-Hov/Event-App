@@ -74,7 +74,8 @@ export function EventForm({
   const values = { ...initialValues, ...state.values };
   const errors = state.errors;
 
-  const [newKunde, setNewKunde] = useState(initialValues.kundeNr === "");
+  const [kundeWahl, setKundeWahl] = useState(initialValues.kundeNr);
+  const newKunde = kundeWahl === "";
   const [statusWahl, setStatusWahl] = useState(initialValues.status);
   const [statusBestaetigt, setStatusBestaetigt] = useState(false);
   const statusGeaendert = statusGuarded && statusWahl !== initialValues.status;
@@ -107,8 +108,8 @@ export function EventForm({
             <select
               id="kundeNr"
               name="kundeNr"
-              value={newKunde ? "" : values.kundeNr}
-              onChange={(event) => setNewKunde(event.target.value === "")}
+              value={kundeWahl}
+              onChange={(event) => setKundeWahl(event.target.value)}
               className={`${inputClass} ${errors.kundeNr ? errorInputClass : ""}`}
             >
               <option value="">Neuer Kunde</option>

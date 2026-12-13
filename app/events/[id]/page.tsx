@@ -17,8 +17,6 @@ import {
   type Buchungsstatus,
 } from "@/lib/buchungen";
 import {
-  AUFGABENSTATUS_LABEL,
-  AUFGABENSTATUS,
   sortiereAufgaben,
   pruefeFrist,
 } from "@/lib/aufgaben";
@@ -42,8 +40,10 @@ import { DatumAendernForm } from "@/app/components/DatumAendernForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
 import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
+import { AufgabenStatusWechsel } from "@/app/components/AufgabenStatusWechsel";
 import { BudgetCard } from "@/app/components/BudgetCard";
 import { ZahlungStatusBadge } from "@/app/components/ZahlungStatusBadge";
+import { ZahlungStatusWechsel } from "@/app/components/ZahlungStatusWechsel";
 import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
 import { DokumentartBadge } from "@/app/components/DokumentartBadge";
 import { AblageartBadge } from "@/app/components/AblageartBadge";
@@ -529,33 +529,14 @@ export default async function EventDetailPage({
                       </td>
                       <td className="px-5 py-4">
                         <AufgabenStatusBadge status={a.status} />
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {AUFGABENSTATUS.map((option) => {
-                            if (option === a.status) return null;
-                            const setAufgabeStatus =
-                              updateAufgabeStatusAction.bind(
-                                null,
-                                eventNr,
-                                a.aufgabeNr,
-                              );
-                            return (
-                              <form key={option} action={setAufgabeStatus}>
-                                <input
-                                  type="hidden"
-                                  name="status"
-                                  value={option}
-                                />
-                                <button
-                                  type="submit"
-                                  title={`Status auf „${AUFGABENSTATUS_LABEL[option]}“ setzen`}
-                                  className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
-                                >
-                                  {AUFGABENSTATUS_LABEL[option]}
-                                </button>
-                              </form>
-                            );
-                          })}
-                        </div>
+                        <AufgabenStatusWechsel
+                          action={updateAufgabeStatusAction.bind(
+                            null,
+                            eventNr,
+                            a.aufgabeNr,
+                          )}
+                          aktuellerStatus={a.status}
+                        />
                       </td>
                     </tr>
                   );
@@ -689,41 +670,14 @@ export default async function EventDetailPage({
                       </td>
                       <td className="px-5 py-4">
                         <ZahlungStatusBadge status={z.status} />
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {z.status !== "bezahlt" ? (
-                            <form
-                              action={updateZahlungStatusAction.bind(
-                                null,
-                                eventNr,
-                                z.zahlungNr,
-                              )}
-                            >
-                              <input type="hidden" name="status" value="bezahlt" />
-                              <button
-                                type="submit"
-                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
-                              >
-                                Als bezahlt markieren
-                              </button>
-                            </form>
-                          ) : (
-                            <form
-                              action={updateZahlungStatusAction.bind(
-                                null,
-                                eventNr,
-                                z.zahlungNr,
-                              )}
-                            >
-                              <input type="hidden" name="status" value="offen" />
-                              <button
-                                type="submit"
-                                className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-accent hover:text-accent"
-                              >
-                                Wieder auf offen
-                              </button>
-                            </form>
+                        <ZahlungStatusWechsel
+                          action={updateZahlungStatusAction.bind(
+                            null,
+                            eventNr,
+                            z.zahlungNr,
                           )}
-                        </div>
+                          aktuellerStatus={z.status}
+                        />
                       </td>
                     </tr>
                   );

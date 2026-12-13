@@ -110,21 +110,23 @@ test("updateZahlungStatusAction: markiert als bezahlt und setzt bezahltAm", asyn
   await actions.updateZahlungStatusAction(
     eventNr,
     zahlung.zahlungNr,
-    formData({ status: "bezahlt" }),
+    {},
+    formData({ status: "bezahlt", statusBestaetigt: "on" }),
   );
   const bezahlt = (await data.listZahlungen(eventNr))[0];
   assert.equal(bezahlt.status, "bezahlt");
   assert.ok(bezahlt.bezahltAm);
   assert.equal(await data.istAnzahlungBezahlt(eventNr), true);
 
-  await actions.updateZahlungStatusAction(
+  // Ein Rückschritt ist nicht mehr möglich.
+  const rueckschritt = await actions.updateZahlungStatusAction(
     eventNr,
     zahlung.zahlungNr,
-    formData({ status: "offen" }),
+    {},
+    formData({ status: "offen", statusBestaetigt: "on" }),
   );
-  const offen = (await data.listZahlungen(eventNr))[0];
-  assert.equal(offen.status, "offen");
-  assert.equal(offen.bezahltAm, null);
+  assert.ok(rueckschritt.fehler, "Rückschritt wird abgelehnt");
+  assert.equal((await data.listZahlungen(eventNr))[0].status, "bezahlt");
 });
 
 test("BR1: Buchungsstatus ab 'zugesagt' warnt ohne bezahlte Anzahlung", async () => {
@@ -263,7 +265,7 @@ test("Eine Wahrheit: neue offene Zahlung setzt Buchung auf geleistet zurueck", a
   );
 });
 
-test("Eine Wahrheit: zurueck auf offen setzt Buchung auf geleistet", async () => {
+test("Eine Wahrheit: bezahlte Zahlung kann nicht zurückgesetzt werden", async () => {
   const eventNr = await makeEvent();
   const buchungNr = await makeBuchung(eventNr);
 
@@ -284,12 +286,14 @@ test("Eine Wahrheit: zurueck auf offen setzt Buchung auf geleistet", async () =>
   );
   const zahlung = (await data.listZahlungen(eventNr))[0];
 
-  await actions.updateZahlungStatusAction(
+  const result = await actions.updateZahlungStatusAction(
     eventNr,
     zahlung.zahlungNr,
-    formData({ status: "offen" }),
+    {},
+    formData({ status: "offen", statusBestaetigt: "on" }),
   );
-  assert.equal((await data.listBuchungen(eventNr))[0].status, "geleistet");
+  assert.ok(result.fehler, "Rückschritt wird abgelehnt");
+  assert.equal((await data.listBuchungen(eventNr))[0].status, "bezahlt");
 });
 
 test("Eine Wahrheit: Buchung ohne ausgehende Zahlung wird nicht veraendert", async () => {
@@ -368,7 +372,8 @@ test("Anzahlung eingegangen hebt ein Event von 'Anfrage' auf 'Planung'", async (
   await actions.updateZahlungStatusAction(
     eventNr,
     zahlung.zahlungNr,
-    formData({ status: "bezahlt" }),
+    {},
+    formData({ status: "bezahlt", statusBestaetigt: "on" }),
   );
   assert.equal((await data.getEvent(eventNr))?.status, "Planung");
 });
@@ -403,7 +408,31 @@ test("Anzahlung bezahlt ändert einen späteren Status nicht", async () => {
   await actions.updateZahlungStatusAction(
     eventNr,
     zahlung.zahlungNr,
-    formData({ status: "bezahlt" }),
+    {},
+    formData({ status: "bezahlt", statusBestaetigt: "on" }),
   );
   assert.equal((await data.getEvent(eventNr))?.status, "Bestaetigt");
+});
+
+test("updateZahlungStatusAction: ohne Bestätigung keine Änderung", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createZahlungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        zahlungForm(),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const zahlung = (await data.listZahlungen(eventNr))[0];
+
+  const result = await actions.updateZahlungStatusAction(
+    eventNr,
+    zahlung.zahlungNr,
+    {},
+    formData({ status: "bezahlt" }),
+  );
+  assert.ok(result.fehler, "ohne Bestätigung wird abgelehnt");
+  assert.equal((await data.listZahlungen(eventNr))[0].status, "offen");
 });

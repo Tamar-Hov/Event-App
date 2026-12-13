@@ -12,6 +12,8 @@ import {
   pruefeZahlungsfrist,
   validateZahlungInput,
   EMPTY_ZAHUNG_INPUT,
+  erlaubteFolgeZahlungsstatus,
+  istZahlungsstatusRueckschritt,
 } from "../lib/zahlungen.ts";
 
 test("BR1: Anzahlung betraegt 30 % des geplanten Budgets", () => {
@@ -139,4 +141,14 @@ test("Validierung: negativer Betrag und unbekannte Art werden abgelehnt", () => 
   if (result.ok) return;
   assert.ok(result.errors.betrag);
   assert.ok(result.errors.zahlungsart);
+});
+
+test("Zahlungsstatus nur vorwärts: erlaubteFolgeZahlungsstatus", () => {
+  assert.deepEqual(erlaubteFolgeZahlungsstatus("offen"), ["offen", "bezahlt"]);
+  assert.deepEqual(erlaubteFolgeZahlungsstatus("bezahlt"), ["bezahlt"]);
+});
+
+test("Zahlungsstatus nur vorwärts: istZahlungsstatusRueckschritt", () => {
+  assert.equal(istZahlungsstatusRueckschritt("bezahlt", "offen"), true);
+  assert.equal(istZahlungsstatusRueckschritt("offen", "bezahlt"), false);
 });

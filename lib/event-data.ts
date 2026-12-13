@@ -460,6 +460,16 @@ export async function updateAufgabeStatus(
   await prisma.aufgabe.update({ where: { aufgabeNr }, data: { status } });
 }
 
+export async function getAufgabeStatus(
+  aufgabeNr: number,
+): Promise<Aufgabenstatus | null> {
+  const aufgabe = await prisma.aufgabe.findUnique({
+    where: { aufgabeNr },
+    select: { status: true },
+  });
+  return aufgabe ? (aufgabe.status as Aufgabenstatus) : null;
+}
+
 export type ZahlungRow = {
   zahlungNr: number;
   buchungNr: number | null;
@@ -623,6 +633,16 @@ export async function updateZahlungStatus(
   ) {
     await befoerdereEventAufPlanung(zahlung.eventNr);
   }
+}
+
+export async function getZahlungStatus(
+  zahlungNr: number,
+): Promise<Zahlungsstatus | null> {
+  const zahlung = await prisma.zahlung.findUnique({
+    where: { zahlungNr },
+    select: { status: true },
+  });
+  return zahlung ? (zahlung.status as Zahlungsstatus) : null;
 }
 
 export type DokumentRow = {

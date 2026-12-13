@@ -68,9 +68,10 @@ export function BuchungForm({
   const values = { ...initialValues, ...state.values };
   const errors = state.errors;
 
-  const [newDienstleister, setNewDienstleister] = useState(
-    initialValues.dienstleisterNr === "",
+  const [dienstleisterWahl, setDienstleisterWahl] = useState(
+    initialValues.dienstleisterNr,
   );
+  const newDienstleister = dienstleisterWahl === "";
   const [istZusatzleistung, setIstZusatzleistung] = useState(
     initialValues.istZusatzleistung,
   );
@@ -101,8 +102,8 @@ export function BuchungForm({
             <select
               id="dienstleisterNr"
               name="dienstleisterNr"
-              value={newDienstleister ? "" : values.dienstleisterNr}
-              onChange={(event) => setNewDienstleister(event.target.value === "")}
+              value={dienstleisterWahl}
+              onChange={(event) => setDienstleisterWahl(event.target.value)}
               className={`${inputClass} ${errors.dienstleisterNr ? errorInputClass : ""}`}
             >
               <option value="">Neuer Dienstleister</option>

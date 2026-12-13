@@ -31,6 +31,27 @@ export const AUFGABENSTATUS_LABEL: Record<Aufgabenstatus, string> = {
   erledigt: "Erledigt",
 };
 
+/** Position in der Reihenfolge offen → erledigt. */
+export function aufgabenstatusIndex(status: Aufgabenstatus): number {
+  return AUFGABENSTATUS.indexOf(status);
+}
+
+/** Der aktuelle Status und alle spaeteren – kein Rueckschritt. */
+export function erlaubteFolgeAufgabenstatus(
+  aktuell: Aufgabenstatus,
+): Aufgabenstatus[] {
+  const index = aufgabenstatusIndex(aktuell);
+  return index < 0 ? [...AUFGABENSTATUS] : AUFGABENSTATUS.slice(index);
+}
+
+/** true, wenn "nach" vor "von" liegt, also ein Rueckschritt waere. */
+export function istAufgabenstatusRueckschritt(
+  von: Aufgabenstatus,
+  nach: Aufgabenstatus,
+): boolean {
+  return aufgabenstatusIndex(nach) < aufgabenstatusIndex(von);
+}
+
 /** Vorwarnfenster: so viele Tage vor der Faelligkeit gilt "bald". */
 export const BALD_TAGE = 7;
 

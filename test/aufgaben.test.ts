@@ -7,6 +7,8 @@ import {
   sortiereAufgaben,
   validateAufgabeInput,
   EMPTY_AUFGABE_INPUT,
+  erlaubteFolgeAufgabenstatus,
+  istAufgabenstatusRueckschritt,
   type AufgabeInput,
 } from "../lib/aufgaben.ts";
 
@@ -161,4 +163,14 @@ test("validateAufgabeInput: bestehende Person wird uebernommen", () => {
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.value.verantwortlichNr, 5);
+});
+
+test("Aufgabenstatus nur vorwärts: erlaubteFolgeAufgabenstatus", () => {
+  assert.deepEqual(erlaubteFolgeAufgabenstatus("offen"), ["offen", "erledigt"]);
+  assert.deepEqual(erlaubteFolgeAufgabenstatus("erledigt"), ["erledigt"]);
+});
+
+test("Aufgabenstatus nur vorwärts: istAufgabenstatusRueckschritt", () => {
+  assert.equal(istAufgabenstatusRueckschritt("erledigt", "offen"), true);
+  assert.equal(istAufgabenstatusRueckschritt("offen", "erledigt"), false);
 });

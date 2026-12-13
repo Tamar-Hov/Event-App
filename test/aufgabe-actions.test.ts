@@ -175,13 +175,15 @@ test("updateAufgabeStatusAction: setzt Status nur bei gueltigem Wert", async () 
   await actions.updateAufgabeStatusAction(
     eventNr,
     aufgabe.aufgabeNr,
-    formData({ status: "erledigt" }),
+    {},
+    formData({ status: "erledigt", statusBestaetigt: "on" }),
   );
   assert.equal((await data.listAufgaben(eventNr))[0].status, "erledigt");
 
   await actions.updateAufgabeStatusAction(
     eventNr,
     aufgabe.aufgabeNr,
+    {},
     formData({ status: "Unfug" }),
   );
   assert.equal(
@@ -189,4 +191,51 @@ test("updateAufgabeStatusAction: setzt Status nur bei gueltigem Wert", async () 
     "erledigt",
     "ungültiger Status wird ignoriert",
   );
+});
+
+test("updateAufgabeStatusAction: Rückschritt wird abgelehnt", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createAufgabeAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields({ status: "erledigt" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const aufgabe = (await data.listAufgaben(eventNr))[0];
+  assert.equal(aufgabe.status, "erledigt");
+
+  const result = await actions.updateAufgabeStatusAction(
+    eventNr,
+    aufgabe.aufgabeNr,
+    {},
+    formData({ status: "offen", statusBestaetigt: "on" }),
+  );
+  assert.ok(result.fehler, "Rückschritt wird mit Fehler abgelehnt");
+  assert.equal((await data.listAufgaben(eventNr))[0].status, "erledigt");
+});
+
+test("updateAufgabeStatusAction: ohne Bestätigung keine Änderung", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createAufgabeAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields()),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const aufgabe = (await data.listAufgaben(eventNr))[0];
+
+  const result = await actions.updateAufgabeStatusAction(
+    eventNr,
+    aufgabe.aufgabeNr,
+    {},
+    formData({ status: "erledigt" }),
+  );
+  assert.ok(result.fehler, "ohne Bestätigung wird abgelehnt");
+  assert.equal((await data.listAufgaben(eventNr))[0].status, "offen");
 });

@@ -47,6 +47,27 @@ export const ZAHLUNGSSTATUS_LABEL: Record<Zahlungsstatus, string> = {
   bezahlt: "Bezahlt",
 };
 
+/** Position in der Reihenfolge offen → bezahlt. */
+export function zahlungsstatusIndex(status: Zahlungsstatus): number {
+  return ZAHLUNGSSTATUS.indexOf(status);
+}
+
+/** Der aktuelle Status und alle spaeteren – kein Rueckschritt. */
+export function erlaubteFolgeZahlungsstatus(
+  aktuell: Zahlungsstatus,
+): Zahlungsstatus[] {
+  const index = zahlungsstatusIndex(aktuell);
+  return index < 0 ? [...ZAHLUNGSSTATUS] : ZAHLUNGSSTATUS.slice(index);
+}
+
+/** true, wenn "nach" vor "von" liegt, also ein Rueckschritt waere. */
+export function istZahlungsstatusRueckschritt(
+  von: Zahlungsstatus,
+  nach: Zahlungsstatus,
+): boolean {
+  return zahlungsstatusIndex(nach) < zahlungsstatusIndex(von);
+}
+
 /** BR1: Anteil der Anzahlung am geplanten Budget. */
 export const ANZAHLUNG_PROZENT = 30;
 /** BR1: Die Restzahlung ist so viele Tage vor dem Event fällig. */
