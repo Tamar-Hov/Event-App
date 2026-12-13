@@ -5,6 +5,7 @@ import {
   BUDGET_WARNUNG_PROZENT,
   ZUSATZLEISTUNG_GRENZE,
   berechneBudget,
+  istBudgetVerbraucht,
   pruefeBudgetNeubuchung,
   pruefeNeueZusatzleistung,
   type BudgetBuchung,
@@ -189,4 +190,34 @@ test("BR3: Zusatzsumme exakt auf der Grenze bleibt ohne Kundenzustimmung", () =>
   assert.equal(k.zusatzSumme, 500);
   assert.equal(k.zusatzUeberschritten, false);
   assert.equal(k.zusatzKundenfreigabeFehlt, false);
+});
+
+test("BR3: istBudgetVerbraucht erst ab der Sperre (100 %)", () => {
+  const unterWarnung = berechneBudget({
+    gesamtbudget: 10000,
+    budgetFreigabe: false,
+    buchungen: [buchung({ preis: 8400 })],
+  });
+  assert.equal(istBudgetVerbraucht(unterWarnung), false);
+
+  const warnung = berechneBudget({
+    gesamtbudget: 10000,
+    budgetFreigabe: false,
+    buchungen: [buchung({ preis: 8500 })],
+  });
+  assert.equal(istBudgetVerbraucht(warnung), false);
+
+  const sperre = berechneBudget({
+    gesamtbudget: 10000,
+    budgetFreigabe: false,
+    buchungen: [buchung({ preis: 10000 })],
+  });
+  assert.equal(istBudgetVerbraucht(sperre), true);
+
+  const freigegeben = berechneBudget({
+    gesamtbudget: 10000,
+    budgetFreigabe: true,
+    buchungen: [buchung({ preis: 12000 })],
+  });
+  assert.equal(istBudgetVerbraucht(freigegeben), true);
 });

@@ -20,6 +20,8 @@ type Props = {
   dienstleister: DienstleisterOption[];
   submitLabel: string;
   cancelHref: string;
+  /** BR3: erst ab zu 100 % verplantem Budget werden Zusatzleistungen angeboten. */
+  budgetVerbraucht: boolean;
 };
 
 const initialState: BuchungFormState = {
@@ -60,6 +62,7 @@ export function BuchungForm({
   dienstleister,
   submitLabel,
   cancelHref,
+  budgetVerbraucht,
 }: Props) {
   const [state, formAction] = useActionState(action, initialState);
   const values = { ...initialValues, ...state.values };
@@ -234,50 +237,55 @@ export function BuchungForm({
             <FieldError message={errors.preis} />
           </div>
 
-          <div className="sm:col-span-2 rounded-xl border border-border bg-surface-muted/60 p-4">
-            <label className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                name="istZusatzleistung"
-                checked={istZusatzleistung}
-                onChange={(event) => setIstZusatzleistung(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-accent"
-              />
-              <span>
-                <span className="text-sm font-medium text-foreground">
-                  Zusatzleistung
-                </span>
-                <span className="mt-1 block text-sm text-muted">
-                  Bis {ZUSATZLEISTUNG_GRENZE} € Zusatzleistungen pro Event
-                  entscheidet die Inhaberin selbst, darüber ist die Zustimmung
-                  des Kunden nötig.
-                </span>
-              </span>
-            </label>
-
-            {istZusatzleistung ? (
-              <label className="mt-3 flex items-start gap-3 border-t border-border pt-3">
+          {budgetVerbraucht ? (
+            <div className="sm:col-span-2 rounded-xl border border-border bg-surface-muted/60 p-4">
+              <p className="text-sm font-medium text-foreground">
+                Möchten Sie Zusatzleistungen hinzufügen?
+              </p>
+              <label className="mt-3 flex items-start gap-3">
                 <input
                   type="checkbox"
-                  name="kundenFreigabe"
-                  defaultChecked={values.kundenFreigabe}
+                  name="istZusatzleistung"
+                  checked={istZusatzleistung}
+                  onChange={(event) => setIstZusatzleistung(event.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-accent"
                 />
                 <span>
                   <span className="text-sm font-medium text-foreground">
-                    Kunde hat zugestimmt
+                    Zusatzleistung
                   </span>
                   <span className="mt-1 block text-sm text-muted">
-                    Erst ab mehr als {ZUSATZLEISTUNG_GRENZE} € Zusatzleistungen
-                    pro Event erforderlich.
+                    Bis {ZUSATZLEISTUNG_GRENZE} € Zusatzleistungen pro Event
+                    entscheidet die Inhaberin selbst, darüber ist die Zustimmung
+                    des Kunden nötig.
                   </span>
                 </span>
               </label>
-            ) : (
-              <input type="hidden" name="kundenFreigabe" value="" />
-            )}
-            <FieldError message={errors.kundenFreigabe} />
-          </div>
+
+              {istZusatzleistung ? (
+                <label className="mt-3 flex items-start gap-3 border-t border-border pt-3">
+                  <input
+                    type="checkbox"
+                    name="kundenFreigabe"
+                    defaultChecked={values.kundenFreigabe}
+                    className="mt-0.5 h-4 w-4 accent-accent"
+                  />
+                  <span>
+                    <span className="text-sm font-medium text-foreground">
+                      Kunde hat zugestimmt
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      Erst ab mehr als {ZUSATZLEISTUNG_GRENZE} € Zusatzleistungen
+                      pro Event erforderlich.
+                    </span>
+                  </span>
+                </label>
+              ) : (
+                <input type="hidden" name="kundenFreigabe" value="" />
+              )}
+              <FieldError message={errors.kundenFreigabe} />
+            </div>
+          ) : null}
         </div>
       </section>
 

@@ -95,6 +95,14 @@ export function berechneBudget(event: {
   };
 }
 
+/**
+ * BR3: Das Budget ist zu 100 % verplant (Sperre erreicht). Erst dann
+ * werden Zusatzleistungen relevant und im Buchungs-Formular angeboten.
+ */
+export function istBudgetVerbraucht(kennzahlen: BudgetKennzahlen): boolean {
+  return kennzahlen.status === "sperre";
+}
+
 /** Neue Buchung nur erlaubt, wenn das Budget nicht gesperrt ist. */
 export function pruefeBudgetNeubuchung(kennzahlen: BudgetKennzahlen): {
   erlaubt: boolean;

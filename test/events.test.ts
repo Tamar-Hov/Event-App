@@ -5,6 +5,8 @@ import {
   validateEventInput,
   isRunning,
   sortForOverview,
+  erlaubteFolgestatus,
+  istStatusRueckschritt,
   type EventInput,
   type Eventstatus,
 } from "../lib/events.ts";
@@ -163,4 +165,26 @@ test("sortForOverview verändert das Original nicht", () => {
   const sorted = sortForOverview(events);
   assert.notEqual(sorted, events);
   assert.equal(events[0].eventNr, 1);
+});
+
+test("Status nur vorwärts: erlaubteFolgestatus", () => {
+  assert.deepEqual(erlaubteFolgestatus("Anfrage"), [
+    "Anfrage",
+    "Planung",
+    "Bestaetigt",
+    "Live",
+    "Abgeschlossen",
+  ]);
+  assert.deepEqual(erlaubteFolgestatus("Bestaetigt"), [
+    "Bestaetigt",
+    "Live",
+    "Abgeschlossen",
+  ]);
+  assert.deepEqual(erlaubteFolgestatus("Abgeschlossen"), ["Abgeschlossen"]);
+});
+
+test("Status nur vorwärts: istStatusRueckschritt", () => {
+  assert.equal(istStatusRueckschritt("Planung", "Anfrage"), true);
+  assert.equal(istStatusRueckschritt("Anfrage", "Planung"), false);
+  assert.equal(istStatusRueckschritt("Planung", "Planung"), false);
 });

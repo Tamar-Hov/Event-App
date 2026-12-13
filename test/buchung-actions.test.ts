@@ -157,7 +157,11 @@ test("updateBuchungStatusAction: setzt Status nur bei gültigem Wert", async () 
     eventNr,
     buchung.buchungNr,
     {},
-    formData({ status: "schriftlichBestaetigt", bestaetigt: "1" }),
+    formData({
+      status: "schriftlichBestaetigt",
+      bestaetigt: "1",
+      statusBestaetigt: "on",
+    }),
   );
   assert.equal(
     (await data.listBuchungen(eventNr))[0].status,
@@ -266,4 +270,51 @@ test("BR3: Zusatzleistung ueber 500 € mit Kundenzustimmung wird gespeichert", 
   assert.equal(list.length, 1);
   assert.equal(list[0].istZusatzleistung, true);
   assert.equal(list[0].kundenFreigabe, true);
+});
+
+test("updateBuchungStatusAction: Rückschritt wird abgelehnt", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields({ status: "geleistet" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const buchung = (await data.listBuchungen(eventNr))[0];
+  assert.equal(buchung.status, "geleistet");
+
+  const result = await actions.updateBuchungStatusAction(
+    eventNr,
+    buchung.buchungNr,
+    {},
+    formData({ status: "zugesagt", statusBestaetigt: "on" }),
+  );
+  assert.ok(result.fehler, "Rückschritt wird mit Fehler abgelehnt");
+  assert.equal((await data.listBuchungen(eventNr))[0].status, "geleistet");
+});
+
+test("updateBuchungStatusAction: ohne Bestätigung keine Änderung", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createBuchungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        formData(validFields()),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const buchung = (await data.listBuchungen(eventNr))[0];
+
+  const result = await actions.updateBuchungStatusAction(
+    eventNr,
+    buchung.buchungNr,
+    {},
+    formData({ status: "zugesagt" }),
+  );
+  assert.ok(result.fehler, "ohne Bestätigung wird abgelehnt");
+  assert.equal((await data.listBuchungen(eventNr))[0].status, "angefragt");
 });

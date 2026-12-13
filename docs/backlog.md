@@ -53,3 +53,11 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 - **Rollen und Rechte** (Priorität 7) bekommen kein eigenes Feature, sondern entstehen in F-004 (`Nutzer`, `rolle`). Die Durchsetzung je Rolle gehört in den lesenden Zugriff (F-011); in Phase 1 wird `rolle` nur gepflegt, noch nicht durchgesetzt.
 - Offene Punkte aus `SPEC.md`, die einzelne Features betreffen: Stornofristen zwischen 3 Monaten und 3 Wochen (F-010), Zugriff des Mannes auf Dienstleister-Infos im Notfall (F-011).
 - Geklärt: 500-€-Grenze gilt summiert pro Event (F-003, siehe `docs/decisions.md`).
+
+## Nachträgliche Anpassungen (2026-12-13)
+
+Die Features F-001, F-002, F-003 und F-005 bleiben **fertig**; folgende Regeln kamen hinzu:
+
+- **F-003** – Der Zusatzleistungs-Block im Buchungsformular erscheint nur noch bei verbrauchtem Budget (100 %, Status „Sperre“), dann mit der Frage „Möchten Sie Zusatzleistungen hinzufügen?“.
+- **F-005 → F-001** – Ist die eingehende Anzahlung bezahlt, wandert ein Event von „Anfrage“ automatisch auf „Planung“ (nur vorwärts).
+- **F-001 / F-002** – Event- und Dienstleisterstatus sind nur vorwärts wählbar und nur mit dem Pflicht-Häkchen „Sind Sie sicher, dass Sie den Status ändern wollen? Diese Aktion ist nicht rückgängig zu machen.“; die Knopfreihe „Status schnell ändern“ entfällt.

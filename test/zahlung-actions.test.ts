@@ -135,7 +135,7 @@ test("BR1: Buchungsstatus ab 'zugesagt' warnt ohne bezahlte Anzahlung", async ()
     eventNr,
     buchungNr,
     {},
-    formData({ status: "zugesagt" }),
+    formData({ status: "zugesagt", statusBestaetigt: "on" }),
   );
   assert.ok(result.warnung, "Warnung wird zurückgegeben");
   assert.equal(result.zielStatus, "zugesagt");
@@ -149,7 +149,7 @@ test("BR1: Buchungsstatus ab 'zugesagt' warnt ohne bezahlte Anzahlung", async ()
     eventNr,
     buchungNr,
     {},
-    formData({ status: "zugesagt", bestaetigt: "1" }),
+    formData({ status: "zugesagt", bestaetigt: "1", statusBestaetigt: "on" }),
   );
   assert.equal(bestaetigt.warnung, undefined);
   assert.equal((await data.listBuchungen(eventNr))[0].status, "zugesagt");
@@ -184,7 +184,7 @@ test("BR1: mit bezahlter Anzahlung keine Warnung beim Wechsel", async () => {
     eventNr,
     buchungNr,
     {},
-    formData({ status: "schriftlichBestaetigt" }),
+    formData({ status: "schriftlichBestaetigt", statusBestaetigt: "on" }),
   );
   assert.equal(result.warnung, undefined);
   assert.equal(
@@ -334,4 +334,76 @@ test("Uebersicht: Kundenzahlungen zaehlen nie zu 'ausgegeben'", async () => {
   const uebersicht = await data.getZahlungsuebersicht(eventNr);
   assert.equal(uebersicht.bezahltEingehend, 7500);
   assert.equal(uebersicht.bezahltAusgehend, 0);
+});
+
+async function makeAnfrageEvent(): Promise<number> {
+  const parsed = events.validateEventInput({
+    ...events.EMPTY_EVENT_INPUT,
+    kundeName: "Anfrage GmbH",
+    bezeichnung: "Anfrage-Event",
+    eventtyp: "Tagung",
+    eventdatum: "2026-06-15",
+    gaestezahl: "10",
+    gesamtbudget: "10000",
+    status: "Anfrage",
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) throw new Error("Event ungültig");
+  return data.createEvent(parsed.value);
+}
+
+test("Anzahlung eingegangen hebt ein Event von 'Anfrage' auf 'Planung'", async () => {
+  const eventNr = await makeAnfrageEvent();
+  await assert.rejects(
+    () =>
+      actions.createZahlungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        zahlungForm(),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const zahlung = (await data.listZahlungen(eventNr))[0];
+
+  await actions.updateZahlungStatusAction(
+    eventNr,
+    zahlung.zahlungNr,
+    formData({ status: "bezahlt" }),
+  );
+  assert.equal((await data.getEvent(eventNr))?.status, "Planung");
+});
+
+test("direkt bezahlte Anzahlung hebt 'Anfrage' auf 'Planung'", async () => {
+  const eventNr = await makeAnfrageEvent();
+  await assert.rejects(
+    () =>
+      actions.createZahlungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        zahlungForm({ status: "bezahlt" }),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  assert.equal((await data.getEvent(eventNr))?.status, "Planung");
+});
+
+test("Anzahlung bezahlt ändert einen späteren Status nicht", async () => {
+  const eventNr = await makeEvent();
+  await assert.rejects(
+    () =>
+      actions.createZahlungAction(
+        eventNr,
+        { errors: {}, values: {} as never },
+        zahlungForm(),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  const zahlung = (await data.listZahlungen(eventNr))[0];
+
+  await actions.updateZahlungStatusAction(
+    eventNr,
+    zahlung.zahlungNr,
+    formData({ status: "bezahlt" }),
+  );
+  assert.equal((await data.getEvent(eventNr))?.status, "Bestaetigt");
 });

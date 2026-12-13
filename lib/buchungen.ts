@@ -44,6 +44,30 @@ export function istBestaetigt(status: Buchungsstatus): boolean {
   return BESTAETIGTE_STATUS.includes(status);
 }
 
+/** Position in der Reihenfolge angefragt → zugesagt → … → bezahlt. */
+export function buchungsstatusIndex(status: Buchungsstatus): number {
+  return BUCHUNGSSTATUS.indexOf(status);
+}
+
+/**
+ * Der aktuelle Buchungsstatus und alle spaeteren. Ein Rueckschritt auf einen
+ * frueheren Status ist nicht erlaubt.
+ */
+export function erlaubteFolgeBuchungsstatus(
+  aktuell: Buchungsstatus,
+): Buchungsstatus[] {
+  const index = buchungsstatusIndex(aktuell);
+  return index < 0 ? [...BUCHUNGSSTATUS] : BUCHUNGSSTATUS.slice(index);
+}
+
+/** true, wenn "nach" vor "von" liegt, also ein Rueckschritt waere. */
+export function istBuchungsstatusRueckschritt(
+  von: Buchungsstatus,
+  nach: Buchungsstatus,
+): boolean {
+  return buchungsstatusIndex(nach) < buchungsstatusIndex(von);
+}
+
 export type BuchungInput = {
   dienstleisterNr: string;
   dienstleisterName: string;

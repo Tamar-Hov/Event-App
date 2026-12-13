@@ -7,6 +7,8 @@ import {
   istBestaetigt,
   pruefeBuchungsfrist,
   validateBuchungInput,
+  erlaubteFolgeBuchungsstatus,
+  istBuchungsstatusRueckschritt,
   type BuchungInput,
   type Buchungsstatus,
 } from "../lib/buchungen.ts";
@@ -159,4 +161,23 @@ test("BR2: Frist ist exakt 21 Tage vor dem Eventdatum", () => {
   assert.equal(result.frist.getFullYear(), 2026);
   assert.equal(result.frist.getMonth(), 4);
   assert.equal(result.frist.getDate(), 25);
+});
+
+test("Buchungsstatus nur vorwärts: erlaubteFolgeBuchungsstatus", () => {
+  assert.deepEqual(erlaubteFolgeBuchungsstatus("angefragt"), [
+    "angefragt",
+    "zugesagt",
+    "schriftlichBestaetigt",
+    "geleistet",
+    "bezahlt",
+  ]);
+  assert.deepEqual(erlaubteFolgeBuchungsstatus("geleistet"), [
+    "geleistet",
+    "bezahlt",
+  ]);
+});
+
+test("Buchungsstatus nur vorwärts: istBuchungsstatusRueckschritt", () => {
+  assert.equal(istBuchungsstatusRueckschritt("bezahlt", "angefragt"), true);
+  assert.equal(istBuchungsstatusRueckschritt("angefragt", "bezahlt"), false);
 });

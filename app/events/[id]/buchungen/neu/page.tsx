@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEvent, listDienstleister } from "@/lib/event-data";
+import { getEvent, getEventBudget, listDienstleister } from "@/lib/event-data";
 import { EMPTY_BUCHUNG_INPUT } from "@/lib/buchungen";
+import { istBudgetVerbraucht } from "@/lib/budget";
 import { BuchungForm } from "@/app/components/BuchungForm";
 import { createBuchungAction } from "@/app/events/buchung-actions";
 
@@ -21,6 +22,8 @@ export default async function NeueBuchungPage({
 
   const dienstleister = await listDienstleister();
   const action = createBuchungAction.bind(null, eventNr);
+  const budget = await getEventBudget(eventNr);
+  const budgetVerbraucht = budget ? istBudgetVerbraucht(budget) : false;
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
@@ -51,6 +54,7 @@ export default async function NeueBuchungPage({
           }))}
           submitLabel="Buchung anlegen"
           cancelHref={`/events/${eventNr}`}
+          budgetVerbraucht={budgetVerbraucht}
         />
       </div>
     </main>

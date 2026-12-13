@@ -8,7 +8,9 @@ import {
   EVENTSTATUS_LABEL,
   EVENTTYPEN,
   EVENTTYP_LABEL,
+  erlaubteFolgestatus,
   type EventInput,
+  type Eventstatus,
 } from "@/lib/events";
 import { formatDate } from "@/lib/format";
 import type { FormState } from "@/app/events/actions";
@@ -23,6 +25,8 @@ type Props = {
   cancelHref: string;
   /** Datum ist fest (Bearbeiten): nur Anzeige, geändert wird über "Datum ändern". */
   datumFest?: boolean;
+  /** Status nur vorwärts und nur mit Bestätigung (Bearbeiten eines Events). */
+  statusGuarded?: boolean;
 };
 
 const initialState: FormState = {
@@ -44,12 +48,12 @@ const inputClass =
   "mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
 const errorInputClass = "border-danger focus:border-danger focus:ring-danger/20";
 
-function SubmitButton({ label }: { label: string }) {
+function SubmitButton({ label, disabled }: { label: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       className="inline-flex items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-contrast transition hover:brightness-110 disabled:opacity-60"
     >
       {pending ? "Speichert …" : label}
@@ -64,12 +68,19 @@ export function EventForm({
   submitLabel,
   cancelHref,
   datumFest = false,
+  statusGuarded = false,
 }: Props) {
   const [state, formAction] = useActionState(action, initialState);
   const values = { ...initialValues, ...state.values };
   const errors = state.errors;
 
   const [newKunde, setNewKunde] = useState(initialValues.kundeNr === "");
+  const [statusWahl, setStatusWahl] = useState(initialValues.status);
+  const [statusBestaetigt, setStatusBestaetigt] = useState(false);
+  const statusGeaendert = statusGuarded && statusWahl !== initialValues.status;
+  const statusOptionen = statusGuarded
+    ? erlaubteFolgestatus(initialValues.status as Eventstatus)
+    : EVENTSTATUS;
 
   return (
     <form action={formAction} className="space-y-8" noValidate>
@@ -266,17 +277,34 @@ export function EventForm({
             <select
               id="status"
               name="status"
-              defaultValue={values.status}
+              value={statusWahl}
+              onChange={(event) => setStatusWahl(event.target.value)}
               className={`${inputClass} ${errors.status ? errorInputClass : ""}`}
               aria-invalid={Boolean(errors.status)}
             >
-              {EVENTSTATUS.map((status) => (
-                <option key={status} value={status}>
-                  {EVENTSTATUS_LABEL[status]}
+              {statusOptionen.map((option) => (
+                <option key={option} value={option}>
+                  {EVENTSTATUS_LABEL[option]}
                 </option>
               ))}
             </select>
             <FieldError message={errors.status} />
+
+            {statusGeaendert ? (
+              <label className="mt-3 flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 p-3">
+                <input
+                  type="checkbox"
+                  name="statusBestaetigt"
+                  checked={statusBestaetigt}
+                  onChange={(event) => setStatusBestaetigt(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-accent"
+                />
+                <span className="text-sm text-foreground">
+                  Sind Sie sicher, dass Sie den Status ändern wollen? Diese
+                  Aktion ist nicht rückgängig zu machen.
+                </span>
+              </label>
+            ) : null}
           </div>
         </div>
       </section>
@@ -288,7 +316,10 @@ export function EventForm({
         >
           Abbrechen
         </Link>
-        <SubmitButton label={submitLabel} />
+        <SubmitButton
+          label={submitLabel}
+          disabled={statusGeaendert && !statusBestaetigt}
+        />
       </div>
     </form>
   );

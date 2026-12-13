@@ -102,7 +102,12 @@ test("updateEventAction: Änderungen werden gespeichert und Umleitung gesetzt", 
         eventNr,
         emptyState(),
         formData(
-          validFields({ kundeName: "Nachher GmbH", bezeichnung: "Nachher", status: "Bestaetigt" }),
+          validFields({
+            kundeName: "Nachher GmbH",
+            bezeichnung: "Nachher",
+            status: "Bestaetigt",
+            statusBestaetigt: "on",
+          }),
         ),
       ),
     (error: unknown) => {
@@ -130,7 +135,7 @@ test("updateEventAction: ungültige Eingabe gibt Feldfehler zurück", async () =
   assert.ok(result.errors.status);
 });
 
-test("updateStatusAction: setzt Status nur bei gültigem Wert", async () => {
+async function makeEventMitStatus(status: string): Promise<number> {
   const created = events.validateEventInput({
     ...events.EMPTY_EVENT_INPUT,
     kundeName: "Status GmbH",
@@ -139,17 +144,50 @@ test("updateStatusAction: setzt Status nur bei gültigem Wert", async () => {
     eventdatum: "2026-09-01",
     gaestezahl: "80",
     gesamtbudget: "12000",
-    status: "Anfrage",
+    status,
   });
   assert.equal(created.ok, true);
-  if (!created.ok) return;
-  const eventNr = await data.createEvent(created.value);
+  if (!created.ok) throw new Error("Event ungültig");
+  return data.createEvent(created.value);
+}
 
-  await actions.updateStatusAction(eventNr, formData({ status: "Bestaetigt" }));
-  assert.equal((await data.getEvent(eventNr))?.status, "Bestaetigt");
+test("updateEventAction: Statusänderung ohne Bestätigung wird abgelehnt", async () => {
+  const eventNr = await makeEventMitStatus("Anfrage");
 
-  await actions.updateStatusAction(eventNr, formData({ status: "Unfug" }));
-  assert.equal((await data.getEvent(eventNr))?.status, "Bestaetigt", "ungültiger Status ignoriert");
+  const result = await actions.updateEventAction(
+    eventNr,
+    emptyState(),
+    formData(validFields({ status: "Planung" })),
+  );
+  assert.ok(result.message, "ohne Bestätigung kommt ein Hinweis");
+  assert.equal((await data.getEvent(eventNr))?.status, "Anfrage");
+});
+
+test("updateEventAction: Status-Rückschritt wird abgelehnt", async () => {
+  const eventNr = await makeEventMitStatus("Live");
+
+  const result = await actions.updateEventAction(
+    eventNr,
+    emptyState(),
+    formData(validFields({ status: "Planung", statusBestaetigt: "on" })),
+  );
+  assert.ok(result.message, "Rückschritt kommt mit Hinweis");
+  assert.equal((await data.getEvent(eventNr))?.status, "Live");
+});
+
+test("updateEventAction: bestätigter Vorwärts-Schritt wird gespeichert", async () => {
+  const eventNr = await makeEventMitStatus("Anfrage");
+
+  await assert.rejects(
+    () =>
+      actions.updateEventAction(
+        eventNr,
+        emptyState(),
+        formData(validFields({ status: "Planung", statusBestaetigt: "on" })),
+      ),
+    /NEXT_REDIRECT/,
+  );
+  assert.equal((await data.getEvent(eventNr))?.status, "Planung");
 });
 
 test("createEventAction: vorhandener Kunde wird verknüpft", async () => {

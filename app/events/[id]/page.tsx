@@ -11,11 +11,7 @@ import {
   listKunden,
   listZahlungen,
 } from "@/lib/event-data";
-import {
-  EVENTSTATUS,
-  EVENTSTATUS_LABEL,
-  type Eventstatus,
-} from "@/lib/events";
+import { type Eventstatus } from "@/lib/events";
 import {
   pruefeBuchungsfrist,
   type Buchungsstatus,
@@ -51,7 +47,7 @@ import { ZahlungStatusBadge } from "@/app/components/ZahlungStatusBadge";
 import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
 import { DokumentartBadge } from "@/app/components/DokumentartBadge";
 import { AblageartBadge } from "@/app/components/AblageartBadge";
-import { updateEventAction, updateStatusAction } from "@/app/events/actions";
+import { updateEventAction } from "@/app/events/actions";
 import { changeEventDateAction } from "@/app/events/datum-actions";
 import { ermittleDatumsauswirkung } from "@/lib/datumsaenderung";
 import {
@@ -130,7 +126,6 @@ export default async function EventDetailPage({
   const zahlungsuebersicht = await getZahlungsuebersicht(eventNr);
 
   const update = updateEventAction.bind(null, eventNr);
-  const setStatus = updateStatusAction.bind(null, eventNr);
   const changeDate = changeEventDateAction.bind(null, eventNr);
   const status = event.status as Eventstatus;
 
@@ -272,31 +267,6 @@ export default async function EventDetailPage({
       </dl>
 
       {budget ? <BudgetCard eventNr={eventNr} budget={budget} /> : null}
-
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="text-sm font-medium text-muted">Status schnell ändern</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {EVENTSTATUS.map((option) => {
-            const active = option === status;
-            return (
-              <form key={option} action={setStatus}>
-                <input type="hidden" name="status" value={option} />
-                <button
-                  type="submit"
-                  disabled={active}
-                  className={
-                    active
-                      ? "rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background"
-                      : "rounded-full border border-border px-4 py-1.5 text-xs font-medium transition hover:border-accent hover:text-accent"
-                  }
-                >
-                  {EVENTSTATUS_LABEL[option]}
-                </button>
-              </form>
-            );
-          })}
-        </div>
-      </section>
 
       <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-sm font-medium text-muted">Datum ändern</h2>
@@ -919,6 +889,7 @@ export default async function EventDetailPage({
             submitLabel="Änderungen speichern"
             cancelHref="/"
             datumFest
+            statusGuarded
           />
         </div>
       </div>

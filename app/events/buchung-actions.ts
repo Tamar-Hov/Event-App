@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   BUCHUNGSSTATUS,
   inputFromFormData,
+  istBuchungsstatusRueckschritt,
   validateBuchungInput,
   type BuchungFieldErrors,
   type BuchungInput,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/budget";
 import {
   createBuchung,
+  getBuchungStatus,
   getEventBudget,
   istAnzahlungBezahlt,
   setBuchungKundenFreigabe,
@@ -83,6 +85,7 @@ export async function createBuchungAction(
 export type BuchungStatusState = {
   warnung?: string;
   zielStatus?: string;
+  fehler?: string;
 };
 
 /**
@@ -99,6 +102,24 @@ export async function updateBuchungStatusAction(
 ): Promise<BuchungStatusState> {
   const status = String(formData.get("status") ?? "");
   if (!BUCHUNGSSTATUS.includes(status as Buchungsstatus)) return {};
+
+  const aktuellerStatus = await getBuchungStatus(buchungNr);
+  if (!aktuellerStatus) return {};
+
+  // Status nur vorwärts.
+  if (istBuchungsstatusRueckschritt(aktuellerStatus, status as Buchungsstatus)) {
+    return {
+      fehler: "Der Status kann nicht auf einen früheren Wert gesetzt werden.",
+    };
+  }
+
+  // Bewusste Bestätigung bei jeder Statusänderung.
+  if (status !== aktuellerStatus && formData.get("statusBestaetigt") === null) {
+    return {
+      fehler:
+        "Bitte bestätigen Sie die Statusänderung. Sie kann nicht rückgängig gemacht werden.",
+    };
+  }
 
   const bestaetigt = String(formData.get("bestaetigt") ?? "") === "1";
   if (status !== "angefragt" && !bestaetigt) {

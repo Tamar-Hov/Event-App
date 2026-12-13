@@ -234,6 +234,16 @@ export async function updateEventStatus(
   await prisma.event.update({ where: { eventNr }, data: { status } });
 }
 
+export async function getEventStatus(
+  eventNr: number,
+): Promise<Eventstatus | null> {
+  const event = await prisma.event.findUnique({
+    where: { eventNr },
+    select: { status: true },
+  });
+  return event ? (event.status as Eventstatus) : null;
+}
+
 export function listDienstleister() {
   return prisma.dienstleister.findMany({ orderBy: { name: "asc" } });
 }
@@ -315,6 +325,16 @@ export async function updateBuchungStatus(
   status: Buchungsstatus,
 ): Promise<void> {
   await prisma.buchung.update({ where: { buchungNr }, data: { status } });
+}
+
+export async function getBuchungStatus(
+  buchungNr: number,
+): Promise<Buchungsstatus | null> {
+  const buchung = await prisma.buchung.findUnique({
+    where: { buchungNr },
+    select: { status: true },
+  });
+  return buchung ? (buchung.status as Buchungsstatus) : null;
 }
 
 /** Setzt die Kundenzustimmung fuer eine Zusatzleistung. */
@@ -524,6 +544,17 @@ export async function istAnzahlungBezahlt(eventNr: number): Promise<boolean> {
 }
 
 /**
+ * F-005/BR1: Ist die eingehende Anzahlung bezahlt, wandert das Event von
+ * "Anfrage" nach "Planung". Nur vorwaerts – spaetere Status bleiben unberuehrt.
+ */
+async function befoerdereEventAufPlanung(eventNr: number): Promise<void> {
+  await prisma.event.updateMany({
+    where: { eventNr, status: "Anfrage" },
+    data: { status: "Planung" },
+  });
+}
+
+/**
  * "Eine Wahrheit" zwischen ausgehenden Zahlungen und Buchung:
  * Eine Buchung ist bezahlt, wenn sie mindestens eine ausgehende Zahlung hat
  * und alle ihre ausgehenden Zahlungen bezahlt sind. Sonst "geleistet".
@@ -564,6 +595,13 @@ export async function createZahlung(
   if (value.buchungNr !== null) {
     await syncBuchungStatusAusZahlungen(value.buchungNr);
   }
+  if (
+    value.status === "bezahlt" &&
+    value.richtung === "eingehend" &&
+    value.zahlungsart === "Anzahlung"
+  ) {
+    await befoerdereEventAufPlanung(eventNr);
+  }
   return created.zahlungNr;
 }
 
@@ -577,6 +615,13 @@ export async function updateZahlungStatus(
   });
   if (zahlung.buchungNr !== null) {
     await syncBuchungStatusAusZahlungen(zahlung.buchungNr);
+  }
+  if (
+    status === "bezahlt" &&
+    zahlung.richtung === "eingehend" &&
+    zahlung.zahlungsart === "Anzahlung"
+  ) {
+    await befoerdereEventAufPlanung(zahlung.eventNr);
   }
 }
 

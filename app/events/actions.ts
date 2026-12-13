@@ -3,17 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  EVENTSTATUS,
   inputFromFormData,
+  istStatusRueckschritt,
   validateEventInput,
   type EventFieldErrors,
   type EventInput,
-  type Eventstatus,
 } from "@/lib/events";
 import {
   createEvent,
+  getEventStatus,
   updateEvent,
-  updateEventStatus,
 } from "@/lib/event-data";
 
 export type FormState = {
@@ -60,6 +59,26 @@ export async function updateEventAction(
     return { errors: result.errors, values };
   }
 
+  // Status nur vorwärts und nur mit bewusster Bestätigung.
+  const aktuellerStatus = await getEventStatus(eventNr);
+  if (aktuellerStatus && result.value.status !== aktuellerStatus) {
+    if (istStatusRueckschritt(aktuellerStatus, result.value.status)) {
+      return {
+        errors: {},
+        values,
+        message: "Der Status kann nicht auf einen früheren Wert gesetzt werden.",
+      };
+    }
+    if (formData.get("statusBestaetigt") === null) {
+      return {
+        errors: {},
+        values,
+        message:
+          "Bitte bestätigen Sie die Statusänderung. Sie kann nicht rückgängig gemacht werden.",
+      };
+    }
+  }
+
   try {
     await updateEvent(eventNr, result.value);
   } catch {
@@ -73,15 +92,4 @@ export async function updateEventAction(
   revalidatePath("/");
   revalidatePath(`/events/${eventNr}`);
   redirect(`/events/${eventNr}?gespeichert=1`);
-}
-
-export async function updateStatusAction(
-  eventNr: number,
-  formData: FormData,
-): Promise<void> {
-  const status = String(formData.get("status") ?? "");
-  if (!EVENTSTATUS.includes(status as Eventstatus)) return;
-  await updateEventStatus(eventNr, status as Eventstatus);
-  revalidatePath("/");
-  revalidatePath(`/events/${eventNr}`);
 }

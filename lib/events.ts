@@ -169,6 +169,28 @@ export function isRunning(status: Eventstatus): boolean {
   return status !== "Abgeschlossen";
 }
 
+/** Position in der Reihenfolge Anfrage → Planung → Bestätigt → Live → Abgeschlossen. */
+export function statusIndex(status: Eventstatus): number {
+  return EVENTSTATUS.indexOf(status);
+}
+
+/**
+ * Der aktuelle Status und alle spaeteren. Ein Rueckschritt auf einen
+ * frueheren Status ist nicht erlaubt.
+ */
+export function erlaubteFolgestatus(aktuell: Eventstatus): Eventstatus[] {
+  const index = statusIndex(aktuell);
+  return index < 0 ? [...EVENTSTATUS] : EVENTSTATUS.slice(index);
+}
+
+/** true, wenn "nach" vor "von" liegt, also ein Rueckschritt waere. */
+export function istStatusRueckschritt(
+  von: Eventstatus,
+  nach: Eventstatus,
+): boolean {
+  return statusIndex(nach) < statusIndex(von);
+}
+
 export type EventOverviewItem = {
   eventNr: number;
   status: Eventstatus;
