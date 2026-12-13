@@ -10,6 +10,7 @@ import {
   EVENTTYP_LABEL,
   type EventInput,
 } from "@/lib/events";
+import { formatDate } from "@/lib/format";
 import type { FormState } from "@/app/events/actions";
 
 export type KundeOption = { kundeNr: number; name: string };
@@ -20,6 +21,8 @@ type Props = {
   kunden: KundeOption[];
   submitLabel: string;
   cancelHref: string;
+  /** Datum ist fest (Bearbeiten): nur Anzeige, geändert wird über "Datum ändern". */
+  datumFest?: boolean;
 };
 
 const initialState: FormState = {
@@ -60,6 +63,7 @@ export function EventForm({
   kunden,
   submitLabel,
   cancelHref,
+  datumFest = false,
 }: Props) {
   const [state, formAction] = useActionState(action, initialState);
   const values = { ...initialValues, ...state.values };
@@ -190,18 +194,39 @@ export function EventForm({
           </div>
 
           <div>
-            <label htmlFor="eventdatum" className={labelClass}>
-              Datum <span className="text-danger">*</span>
-            </label>
-            <input
-              id="eventdatum"
-              name="eventdatum"
-              type="date"
-              defaultValue={values.eventdatum}
-              className={`${inputClass} ${errors.eventdatum ? errorInputClass : ""}`}
-              aria-invalid={Boolean(errors.eventdatum)}
-            />
-            <FieldError message={errors.eventdatum} />
+            {datumFest ? (
+              <>
+                <span className={labelClass}>Datum</span>
+                <p className="mt-1 text-sm tabular-nums text-foreground">
+                  {values.eventdatum
+                    ? formatDate(new Date(`${values.eventdatum}T00:00:00`))
+                    : "—"}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Ändern über die Karte „Datum ändern“.
+                </p>
+                <input
+                  type="hidden"
+                  name="eventdatum"
+                  value={values.eventdatum}
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="eventdatum" className={labelClass}>
+                  Datum <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="eventdatum"
+                  name="eventdatum"
+                  type="date"
+                  defaultValue={values.eventdatum}
+                  className={`${inputClass} ${errors.eventdatum ? errorInputClass : ""}`}
+                  aria-invalid={Boolean(errors.eventdatum)}
+                />
+                <FieldError message={errors.eventdatum} />
+              </>
+            )}
           </div>
 
           <div>

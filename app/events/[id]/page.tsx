@@ -34,6 +34,7 @@ import {
 } from "@/lib/zahlungen";
 import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/format";
 import { EventForm } from "@/app/components/EventForm";
+import { DatumAendernForm } from "@/app/components/DatumAendernForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
 import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
@@ -41,6 +42,8 @@ import { BudgetCard } from "@/app/components/BudgetCard";
 import { ZahlungStatusBadge } from "@/app/components/ZahlungStatusBadge";
 import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
+import { changeEventDateAction } from "@/app/events/datum-actions";
+import { ermittleDatumsauswirkung } from "@/lib/datumsaenderung";
 import {
   setKundenFreigabeAction,
   updateBuchungStatusAction,
@@ -64,10 +67,13 @@ export default async function EventDetailPage({
     buchung?: string;
     aufgabe?: string;
     zahlung?: string;
+    datumGeaendert?: string;
+    vorher?: string;
   }>;
 }) {
   const { id } = await params;
-  const { gespeichert, buchung, aufgabe, zahlung } = await searchParams;
+  const { gespeichert, buchung, aufgabe, zahlung, datumGeaendert, vorher } =
+    await searchParams;
 
   const eventNr = Number(id);
   if (!Number.isInteger(eventNr) || eventNr <= 0) notFound();
@@ -90,7 +96,22 @@ export default async function EventDetailPage({
 
   const update = updateEventAction.bind(null, eventNr);
   const setStatus = updateStatusAction.bind(null, eventNr);
+  const changeDate = changeEventDateAction.bind(null, eventNr);
   const status = event.status as Eventstatus;
+
+  const datumAuswirkung =
+    datumGeaendert && vorher
+      ? ermittleDatumsauswirkung({
+          eventdatumAlt: new Date(`${vorher}T00:00:00`),
+          eventdatumNeu: event.eventdatum,
+          aufgaben: aufgabenRoh.map((a) => ({
+            titel: a.titel,
+            tageVorEvent: a.tageVorEvent,
+            faelligkeit: a.faelligkeit,
+          })),
+          zahlungen: zahlungen.map((z) => ({ zahlungsart: z.zahlungsart })),
+        })
+      : null;
 
   const frist = pruefeBuchungsfrist(
     event.eventdatum,
@@ -146,6 +167,47 @@ export default async function EventDetailPage({
         </p>
       ) : null}
 
+      {datumAuswirkung ? (
+        <section className="mt-4 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+          <p className="text-sm font-medium text-success" role="status">
+            Datum geändert.
+          </p>
+
+          {datumAuswirkung.verschiebungen.length > 0 ? (
+            <div className="mt-4">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
+                Automatisch mitverschoben
+              </h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {datumAuswirkung.verschiebungen.map((v) => (
+                  <li
+                    key={v.bezeichnung}
+                    className="flex flex-wrap justify-between gap-2 border-b border-border/60 py-1 last:border-b-0"
+                  >
+                    <span>{v.bezeichnung}</span>
+                    <span className="tabular-nums text-muted">
+                      {formatDate(v.alt)} →{" "}
+                      <span className="text-foreground">{formatDate(v.neu)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="mt-4">
+            <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
+              Hinweise
+            </h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+              {datumAuswirkung.hinweise.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
@@ -190,6 +252,28 @@ export default async function EventDetailPage({
             );
           })}
         </div>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-sm font-medium text-muted">Datum ändern</h2>
+        {status === "Abgeschlossen" ? (
+          <p className="mt-3 text-sm text-muted">
+            Abgeschlossene Events können nicht verschoben werden.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-muted">
+              Beim Verschieben werden rechnerische Fristen (Restzahlung, Cutoff,
+              „X Tage vor Event“) automatisch mitgezogen. Feste Termine und
+              andere Zahlungen bleiben unverändert. Es wird keine Nachricht nach
+              außen gesendet.
+            </p>
+            <DatumAendernForm
+              action={changeDate}
+              aktuellesDatum={toDateInputValue(event.eventdatum)}
+            />
+          </>
+        )}
       </section>
 
       <section className="mt-10">
@@ -658,6 +742,7 @@ export default async function EventDetailPage({
             kunden={kunden.map((k) => ({ kundeNr: k.kundeNr, name: k.name }))}
             submitLabel="Änderungen speichern"
             cancelHref="/"
+            datumFest
           />
         </div>
       </div>

@@ -10,9 +10,14 @@ import {
 import { berechneBudget, type BudgetKennzahlen } from "@/lib/budget";
 import {
   berechneBuchungStatusAusZahlungen,
+  berechneRestzahlungFaelligkeit,
   type ParsedZahlung,
   type Zahlungsstatus,
 } from "@/lib/zahlungen";
+import {
+  ermittleDatumsauswirkung,
+  type Datumsauswirkung,
+} from "@/lib/datumsaenderung";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -153,6 +158,67 @@ export async function updateEvent(
       },
     },
   });
+}
+
+export type DatumsAenderungErgebnis =
+  | { ok: true; auswirkung: Datumsauswirkung }
+  | { ok: false; grund: string };
+
+/**
+ * F-009 / BR5: Eventdatum aendern. Nur erlaubt, solange das Event nicht
+ * "Abgeschlossen" ist. Rechnerische Fristen werden mitverschoben: die
+ * Faelligkeit der Restzahlung wird neu gesetzt (14 Tage vor dem neuen Datum);
+ * "X Tage vor Event"-Termine und der Cutoff berechnen sich beim Lesen aus dem
+ * Eventdatum. Feste Daten bleiben unveraendert.
+ */
+export async function aendereEventdatum(
+  eventNr: number,
+  neuesDatum: Date,
+): Promise<DatumsAenderungErgebnis> {
+  const event = await prisma.event.findUnique({
+    where: { eventNr },
+    select: { eventdatum: true, status: true },
+  });
+  if (!event) return { ok: false, grund: "Das Event wurde nicht gefunden." };
+  if (event.status === "Abgeschlossen") {
+    return {
+      ok: false,
+      grund: "Abgeschlossene Events können nicht verschoben werden.",
+    };
+  }
+
+  const [aufgaben, zahlungen] = await Promise.all([
+    prisma.aufgabe.findMany({
+      where: { eventNr },
+      select: { titel: true, tageVorEvent: true, faelligkeit: true },
+    }),
+    prisma.zahlung.findMany({
+      where: { eventNr },
+      select: { zahlungsart: true },
+    }),
+  ]);
+
+  const auswirkung = ermittleDatumsauswirkung({
+    eventdatumAlt: event.eventdatum,
+    eventdatumNeu: neuesDatum,
+    aufgaben,
+    zahlungen,
+  });
+
+  const restzahlungFaellig = berechneRestzahlungFaelligkeit(neuesDatum);
+
+  await prisma.$transaction([
+    prisma.event.update({
+      where: { eventNr },
+      data: { eventdatum: neuesDatum },
+    }),
+    prisma.zahlung.updateMany({
+      where: { eventNr, zahlungsart: "Restzahlung" },
+      data: { faelligkeit: restzahlungFaellig },
+    }),
+  ]);
+
+  return { ok: true, auswirkung };
 }
 
 export async function updateEventStatus(
