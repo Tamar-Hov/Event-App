@@ -7,6 +7,7 @@ import {
   istAnzahlungBezahlt,
   listAufgaben,
   listBuchungen,
+  listDokumente,
   listKunden,
   listZahlungen,
 } from "@/lib/event-data";
@@ -32,6 +33,13 @@ import {
   type Zahlungsart,
   type Zahlungsrichtung,
 } from "@/lib/zahlungen";
+import {
+  istPhysischesOriginal,
+  istRechnungOffen,
+  originalHinweis,
+  sortiereDokumente,
+  zaehleOffeneRechnungen,
+} from "@/lib/dokumente";
 import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/format";
 import { EventForm } from "@/app/components/EventForm";
 import { DatumAendernForm } from "@/app/components/DatumAendernForm";
@@ -41,6 +49,8 @@ import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
 import { BudgetCard } from "@/app/components/BudgetCard";
 import { ZahlungStatusBadge } from "@/app/components/ZahlungStatusBadge";
 import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
+import { DokumentartBadge } from "@/app/components/DokumentartBadge";
+import { AblageartBadge } from "@/app/components/AblageartBadge";
 import { updateEventAction, updateStatusAction } from "@/app/events/actions";
 import { changeEventDateAction } from "@/app/events/datum-actions";
 import { ermittleDatumsauswirkung } from "@/lib/datumsaenderung";
@@ -67,13 +77,21 @@ export default async function EventDetailPage({
     buchung?: string;
     aufgabe?: string;
     zahlung?: string;
+    dokument?: string;
     datumGeaendert?: string;
     vorher?: string;
   }>;
 }) {
   const { id } = await params;
-  const { gespeichert, buchung, aufgabe, zahlung, datumGeaendert, vorher } =
-    await searchParams;
+  const {
+    gespeichert,
+    buchung,
+    aufgabe,
+    zahlung,
+    dokument,
+    datumGeaendert,
+    vorher,
+  } = await searchParams;
 
   const eventNr = Number(id);
   if (!Number.isInteger(eventNr) || eventNr <= 0) notFound();
@@ -81,17 +99,34 @@ export default async function EventDetailPage({
   const event = await getEvent(eventNr);
   if (!event) notFound();
 
-  const [kunden, buchungen, budget, aufgabenRoh, zahlungen, anzahlungBezahlt] =
-    await Promise.all([
+  const [
+    kunden,
+    buchungen,
+    budget,
+    aufgabenRoh,
+    zahlungen,
+    anzahlungBezahlt,
+    dokumenteRoh,
+  ] = await Promise.all([
     listKunden(),
     listBuchungen(eventNr),
     getEventBudget(eventNr),
     listAufgaben(eventNr),
     listZahlungen(eventNr),
     istAnzahlungBezahlt(eventNr),
+    listDokumente(eventNr),
   ]);
 
   const aufgaben = sortiereAufgaben(aufgabenRoh);
+  const dokumente = sortiereDokumente(dokumenteRoh);
+  const offeneRechnungen = zaehleOffeneRechnungen(
+    dokumenteRoh.map((d) => ({
+      dokumentart: d.dokumentart,
+      buchungNr: d.buchungNr,
+      buchungStatus: d.buchungStatus,
+    })),
+  );
+  const physischeOriginale = dokumenteRoh.filter(istPhysischesOriginal).length;
   const zahlungsuebersicht = await getZahlungsuebersicht(eventNr);
 
   const update = updateEventAction.bind(null, eventNr);
@@ -164,6 +199,15 @@ export default async function EventDetailPage({
           role="status"
         >
           Zahlung gespeichert.
+        </p>
+      ) : null}
+
+      {dokument ? (
+        <p
+          className="mt-4 rounded-lg bg-success-soft px-4 py-3 text-sm text-success"
+          role="status"
+        >
+          Dokument abgelegt.
         </p>
       ) : null}
 
@@ -710,6 +754,138 @@ export default async function EventDetailPage({
                             </form>
                           )}
                         </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">
+              Dokumente
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Verträge, Angebote, Bestätigungen und Rechnungen am Event.
+              Physische Originale sind mit Ablageort vermerkt.
+            </p>
+          </div>
+          <Link
+            href={`/events/${eventNr}/dokumente/neu`}
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast transition hover:brightness-110"
+          >
+            <span aria-hidden>+</span> Dokument hinzufügen
+          </Link>
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-3">
+          <Kennzahl
+            label="Dokumente"
+            value={formatNumber(dokumenteRoh.length)}
+          />
+          <Kennzahl
+            label="Offene Rechnungen"
+            value={formatNumber(offeneRechnungen)}
+            muted={offeneRechnungen === 0}
+          />
+          <Kennzahl
+            label="Physische Originale"
+            value={formatNumber(physischeOriginale)}
+            muted={physischeOriginale === 0}
+          />
+        </dl>
+
+        {offeneRechnungen > 0 ? (
+          <p
+            className="mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent"
+            role="status"
+          >
+            {offeneRechnungen} offene{" "}
+            {offeneRechnungen === 1 ? "Rechnung" : "Rechnungen"}: die zugehörige
+            Buchung ist noch nicht bezahlt.
+          </p>
+        ) : null}
+
+        {dokumenteRoh.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl text-accent">
+              ✶
+            </div>
+            <h3 className="mt-4 font-display text-lg font-semibold">
+              Noch keine Dokumente
+            </h3>
+            <p className="mt-2 max-w-md text-sm text-muted">
+              Lege Verträge, Angebote, Bestätigungen und Rechnungen hier ab –
+              digital oder als physisches Original mit Ablageort.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3 font-medium">Bezeichnung</th>
+                  <th className="px-5 py-3 font-medium">Art</th>
+                  <th className="px-5 py-3 font-medium">Ablage</th>
+                  <th className="px-5 py-3 font-medium">Zuordnung</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dokumente.map((d) => {
+                  const istRechnung = d.dokumentart === "Rechnung";
+                  const offen = istRechnungOffen({
+                    dokumentart: d.dokumentart,
+                    buchungNr: d.buchungNr,
+                    buchungStatus: d.buchungStatus,
+                  });
+                  const rechnungOhneZuordnung = istRechnung && d.buchungNr === null;
+                  const original = originalHinweis(d);
+                  return (
+                    <tr
+                      key={d.dokumentNr}
+                      className="border-b border-border/60 transition last:border-0 hover:bg-surface-muted/60"
+                    >
+                      <td className="px-5 py-4">
+                        <span className="font-medium">{d.bezeichnung}</span>
+                        {istRechnung ? (
+                          <span
+                            className={
+                              rechnungOhneZuordnung
+                                ? "mt-1 block text-[11px] font-medium text-muted"
+                                : offen
+                                  ? "mt-1 inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
+                                  : "mt-1 inline-flex items-center rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success"
+                            }
+                          >
+                            {rechnungOhneZuordnung
+                              ? "Ohne Zuordnung"
+                              : offen
+                                ? "Offen"
+                                : "Bezahlt"}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-4">
+                        <DokumentartBadge dokumentart={d.dokumentart} />
+                      </td>
+                      <td className="px-5 py-4">
+                        <AblageartBadge ablageart={d.ablageart} />
+                        <span className="mt-1 block text-xs text-muted">
+                          {d.ablageort ?? "ohne Ablageort"}
+                        </span>
+                        {original ? (
+                          <span className="mt-1 block text-[11px] font-medium text-accent">
+                            {original}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-4 text-muted">
+                        {d.buchungLabel ?? "—"}
                       </td>
                     </tr>
                   );

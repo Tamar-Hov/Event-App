@@ -18,6 +18,12 @@ import {
   ermittleDatumsauswirkung,
   type Datumsauswirkung,
 } from "@/lib/datumsaenderung";
+import {
+  zaehleOffeneRechnungen,
+  istPhysischesOriginal,
+  type ParsedDokument,
+  type OffeneRechnungInput,
+} from "@/lib/dokumente";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -572,4 +578,94 @@ export async function updateZahlungStatus(
   if (zahlung.buchungNr !== null) {
     await syncBuchungStatusAusZahlungen(zahlung.buchungNr);
   }
+}
+
+export type DokumentRow = {
+  dokumentNr: number;
+  buchungNr: number | null;
+  /** Status der verknüpften Buchung, null ohne Buchung. */
+  buchungStatus: string | null;
+  /** Anzeigetext der verknüpften Buchung, null ohne Buchung. */
+  buchungLabel: string | null;
+  bezeichnung: string;
+  dokumentart: string;
+  ablageart: string;
+  ablageort: string | null;
+};
+
+export async function listDokumente(eventNr: number): Promise<DokumentRow[]> {
+  const rows = await prisma.dokument.findMany({
+    where: { eventNr },
+    orderBy: [{ dokumentNr: "asc" }],
+    select: {
+      dokumentNr: true,
+      buchungNr: true,
+      bezeichnung: true,
+      dokumentart: true,
+      ablageart: true,
+      ablageort: true,
+      buchung: {
+        select: {
+          status: true,
+          gewerk: true,
+          vereinbarteLeistung: true,
+          dienstleister: { select: { name: true } },
+        },
+      },
+    },
+  });
+  return rows.map((row) => ({
+    dokumentNr: row.dokumentNr,
+    buchungNr: row.buchungNr,
+    buchungStatus: row.buchung?.status ?? null,
+    buchungLabel: row.buchung
+      ? `${row.buchung.dienstleister.name} · ${row.buchung.gewerk} · ${row.buchung.vereinbarteLeistung}`
+      : null,
+    bezeichnung: row.bezeichnung,
+    dokumentart: row.dokumentart,
+    ablageart: row.ablageart,
+    ablageort: row.ablageort,
+  }));
+}
+
+export type Dokumentuebersicht = {
+  gesamt: number;
+  offeneRechnungen: number;
+  physischeOriginale: number;
+};
+
+export async function getDokumentuebersicht(
+  eventNr: number,
+): Promise<Dokumentuebersicht> {
+  const dokumente = await listDokumente(eventNr);
+  const offene: OffeneRechnungInput[] = dokumente.map((d) => ({
+    dokumentart: d.dokumentart,
+    buchungNr: d.buchungNr,
+    buchungStatus: d.buchungStatus,
+  }));
+  return {
+    gesamt: dokumente.length,
+    offeneRechnungen: zaehleOffeneRechnungen(offene),
+    physischeOriginale: dokumente.filter(istPhysischesOriginal).length,
+  };
+}
+
+export async function createDokument(
+  eventNr: number,
+  value: ParsedDokument,
+): Promise<number> {
+  const created = await prisma.dokument.create({
+    data: {
+      event: { connect: { eventNr } },
+      buchung:
+        value.buchungNr !== null
+          ? { connect: { buchungNr: value.buchungNr } }
+          : undefined,
+      bezeichnung: value.bezeichnung,
+      dokumentart: value.dokumentart,
+      ablageart: value.ablageart,
+      ablageort: value.ablageort,
+    },
+  });
+  return created.dokumentNr;
 }

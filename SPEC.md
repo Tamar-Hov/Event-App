@@ -12,7 +12,7 @@ Quelle: Meeting 1 und 2 (20 Nachrichten) mit der Inhaberin Sabine Kleist. Zu jed
 | Buchung | buchung_nr, event → Event, dienstleister → Dienstleister, gewerk, vereinbarte_leistung, vereinbarte_menge, preis, status (angefragt, zugesagt, schriftlich bestätigt, geleistet, bezahlt) |
 | Zahlung | zahlung_nr, event → Event, buchung → Buchung, richtung (eingehend, ausgehend), zahlungsart (Anzahlung, Restzahlung, Schlussrechnung, Dienstleisterrechnung), betrag, faelligkeit, status (offen, bezahlt), bezahlt_am |
 | Aufgabe | aufgabe_nr, event → Event, titel, art (Aufgabe, Termin), faelligkeit, status (offen, erledigt), verantwortlich → Nutzer |
-| Dokument | dokument_nr, event → Event, buchung → Buchung, dokumentart (Vertrag, Angebot, Bestätigung, Rechnung), ablageart (digital, physisch), ablageort |
+| Dokument | dokument_nr, event → Event, buchung → Buchung, bezeichnung, dokumentart (Vertrag, Angebot, Bestätigung, Rechnung), ablageart (digital, physisch), ablageort |
 | Nutzer | nutzer_nr, name, rolle (Inhaberin, Buchhaltung, Helferin) |
 
 ## Beziehungen

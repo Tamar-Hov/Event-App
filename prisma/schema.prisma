@@ -65,6 +65,18 @@ enum Zahlungsstatus {
   bezahlt
 }
 
+enum Dokumentart {
+  Vertrag
+  Angebot
+  Bestaetigung
+  Rechnung
+}
+
+enum Ablageart {
+  digital
+  physisch
+}
+
 model Kunde {
   kundeNr       Int      @id @default(autoincrement())
   name          String
@@ -90,6 +102,7 @@ model Event {
   aufgaben              Aufgabe[]
   nutzer                Nutzer[]
   zahlungen             Zahlung[]
+  dokumente             Dokument[]
 }
 
 model Dienstleister {
@@ -118,6 +131,7 @@ model Buchung {
   istZusatzleistung   Boolean        @default(false)
   kundenFreigabe      Boolean        @default(false)
   zahlungen           Zahlung[]
+  dokumente           Dokument[]
 }
 
 model Zahlung {
@@ -153,4 +167,16 @@ model Aufgabe {
   status          Aufgabenstatus @default(offen)
   verantwortlich  Nutzer?       @relation(fields: [verantwortlichNr], references: [nutzerNr])
   verantwortlichNr Int?
+}
+
+model Dokument {
+  dokumentNr  Int          @id @default(autoincrement())
+  event       Event        @relation(fields: [eventNr], references: [eventNr])
+  eventNr     Int
+  buchung     Buchung?     @relation(fields: [buchungNr], references: [buchungNr])
+  buchungNr   Int?
+  bezeichnung String
+  dokumentart Dokumentart
+  ablageart   Ablageart
+  ablageort   String?
 }
