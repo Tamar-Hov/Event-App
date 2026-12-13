@@ -63,3 +63,4 @@ Die Features F-001, F-002, F-003, F-004 und F-005 bleiben **fertig**; folgende R
 - **F-001 / F-002** – Event- und Dienstleisterstatus sind nur vorwärts wählbar und nur mit dem Pflicht-Häkchen „Sind Sie sicher, dass Sie den Status ändern wollen? Diese Aktion ist nicht rückgängig zu machen.“; die Knopfreihe „Status schnell ändern“ entfällt.
 - **F-004** – Aufgabenstatus nur vorwärts (offen → erledigt) und nur mit demselben Pflicht-Häkchen.
 - **F-005** – Zahlungsstatus nur vorwärts (offen → bezahlt) und nur mit demselben Pflicht-Häkchen; der Knopf „Wieder auf offen“ entfällt.
+- **F-001** – Statuswechsel liegt jetzt oben auf der Event-Seite (Karte „Status“ bei den Eckdaten); Kunde- und Status-Feld entfallen im unteren Bearbeiten-Formular (beim Anlegen bleiben sie).

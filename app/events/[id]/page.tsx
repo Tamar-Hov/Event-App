@@ -38,6 +38,7 @@ import { formatDate, formatDateLong, formatEuro, formatNumber } from "@/lib/form
 import { EventForm } from "@/app/components/EventForm";
 import { DatumAendernForm } from "@/app/components/DatumAendernForm";
 import { StatusBadge } from "@/app/components/StatusBadge";
+import { EventStatusWechsel } from "@/app/components/EventStatusWechsel";
 import { BuchungStatusBadge } from "@/app/components/BuchungStatusBadge";
 import { AufgabenStatusBadge } from "@/app/components/AufgabenStatusBadge";
 import { AufgabenStatusWechsel } from "@/app/components/AufgabenStatusWechsel";
@@ -47,7 +48,7 @@ import { ZahlungStatusWechsel } from "@/app/components/ZahlungStatusWechsel";
 import { BuchungStatusWechsel } from "@/app/components/BuchungStatusWechsel";
 import { DokumentartBadge } from "@/app/components/DokumentartBadge";
 import { AblageartBadge } from "@/app/components/AblageartBadge";
-import { updateEventAction } from "@/app/events/actions";
+import { updateEventAction, updateEventStatusAction } from "@/app/events/actions";
 import { changeEventDateAction } from "@/app/events/datum-actions";
 import { ermittleDatumsauswirkung } from "@/lib/datumsaenderung";
 import {
@@ -126,6 +127,7 @@ export default async function EventDetailPage({
   const zahlungsuebersicht = await getZahlungsuebersicht(eventNr);
 
   const update = updateEventAction.bind(null, eventNr);
+  const setStatus = updateEventStatusAction.bind(null, eventNr);
   const changeDate = changeEventDateAction.bind(null, eventNr);
   const status = event.status as Eventstatus;
 
@@ -265,6 +267,14 @@ export default async function EventDetailPage({
         <Summary label="Gäste" value={formatNumber(event.gaestezahl)} />
         <Summary label="Geplantes Budget" value={formatEuro(event.gesamtbudget)} />
       </dl>
+
+      <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-sm font-medium text-muted">Status</h2>
+        <p className="mt-1 text-sm text-muted">
+          Der Status lässt sich nur vorwärts ändern.
+        </p>
+        <EventStatusWechsel action={setStatus} aktuellerStatus={status} />
+      </section>
 
       {budget ? <BudgetCard eventNr={eventNr} budget={budget} /> : null}
 
@@ -843,7 +853,8 @@ export default async function EventDetailPage({
             submitLabel="Änderungen speichern"
             cancelHref="/"
             datumFest
-            statusGuarded
+            kundeFest
+            statusFest
           />
         </div>
       </div>

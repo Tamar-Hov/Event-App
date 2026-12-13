@@ -211,3 +211,36 @@ test("createEventAction: vorhandener Kunde wird verknüpft", async () => {
   assert.equal(created?.kundeName, "Bestandskunde AG");
   assert.equal(created?.kundeWiederkehrend, true);
 });
+
+test("updateEventStatusAction: Vorwärts-Schritt mit Bestätigung wird gespeichert", async () => {
+  const eventNr = await makeEventMitStatus("Anfrage");
+  const result = await actions.updateEventStatusAction(
+    eventNr,
+    {},
+    formData({ status: "Planung", statusBestaetigt: "on" }),
+  );
+  assert.equal(result.fehler, undefined);
+  assert.equal((await data.getEvent(eventNr))?.status, "Planung");
+});
+
+test("updateEventStatusAction: ohne Bestätigung keine Änderung", async () => {
+  const eventNr = await makeEventMitStatus("Anfrage");
+  const result = await actions.updateEventStatusAction(
+    eventNr,
+    {},
+    formData({ status: "Planung" }),
+  );
+  assert.ok(result.fehler, "ohne Bestätigung wird abgelehnt");
+  assert.equal((await data.getEvent(eventNr))?.status, "Anfrage");
+});
+
+test("updateEventStatusAction: Rückschritt wird abgelehnt", async () => {
+  const eventNr = await makeEventMitStatus("Live");
+  const result = await actions.updateEventStatusAction(
+    eventNr,
+    {},
+    formData({ status: "Planung", statusBestaetigt: "on" }),
+  );
+  assert.ok(result.fehler, "Rückschritt wird abgelehnt");
+  assert.equal((await data.getEvent(eventNr))?.status, "Live");
+});
