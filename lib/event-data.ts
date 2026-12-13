@@ -26,6 +26,7 @@ import {
   type OffeneRechnungInput,
 } from "@/lib/dokumente";
 import type { ParsedDienstleister } from "@/lib/dienstleister";
+import type { ParsedKunde } from "@/lib/kunden";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -106,6 +107,81 @@ export function createKunde(input: {
   wiederkehrend: boolean;
 }) {
   return prisma.kunde.create({ data: input });
+}
+
+export type KundeUebersicht = {
+  kundeNr: number;
+  name: string;
+  kontakt: string | null;
+  wiederkehrend: boolean;
+  anzahlEvents: number;
+};
+
+/** F-008: Alle Kunden mit Kontakt, Kennzeichen "wiederkehrend" und Event-Anzahl. */
+export async function listKundenUebersicht(): Promise<KundeUebersicht[]> {
+  const rows = await prisma.kunde.findMany({
+    orderBy: { name: "asc" },
+    select: {
+      kundeNr: true,
+      name: true,
+      kontakt: true,
+      wiederkehrend: true,
+      _count: { select: { events: true } },
+    },
+  });
+  return rows.map((row) => ({
+    kundeNr: row.kundeNr,
+    name: row.name,
+    kontakt: row.kontakt,
+    wiederkehrend: row.wiederkehrend,
+    anzahlEvents: row._count.events,
+  }));
+}
+
+/** F-008: Einzelner Kunde fuer die Stammdatenseite. */
+export function getKunde(kundeNr: number) {
+  return prisma.kunde.findUnique({ where: { kundeNr } });
+}
+
+/** F-008: Stammdaten eines Kunden aktualisieren. */
+export async function updateKunde(
+  kundeNr: number,
+  value: ParsedKunde,
+): Promise<void> {
+  await prisma.kunde.update({
+    where: { kundeNr },
+    data: {
+      name: value.name,
+      kontakt: value.kontakt,
+      wiederkehrend: value.wiederkehrend,
+    },
+  });
+}
+
+export type KundeEventRow = {
+  eventNr: number;
+  bezeichnung: string;
+  eventtyp: string;
+  eventdatum: Date;
+  status: string;
+};
+
+/** F-008: Events eines Kunden, in denen er übernommen ist. */
+export async function listKundenEvents(
+  kundeNr: number,
+): Promise<KundeEventRow[]> {
+  const rows = await prisma.event.findMany({
+    where: { kundeNr },
+    orderBy: [{ eventdatum: "desc" }],
+    select: {
+      eventNr: true,
+      bezeichnung: true,
+      eventtyp: true,
+      eventdatum: true,
+      status: true,
+    },
+  });
+  return rows;
 }
 
 export async function createEvent(value: ParsedEvent): Promise<number> {

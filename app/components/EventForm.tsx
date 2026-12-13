@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
+import { Check, Info } from "lucide-react";
 import {
   EVENTSTATUS,
   EVENTSTATUS_LABEL,
@@ -10,10 +11,16 @@ import {
   EVENTTYP_LABEL,
   type EventInput,
 } from "@/lib/events";
+import { UEBERNAHME_PRUEFPUNKTE } from "@/lib/kunden";
 import { formatDate } from "@/lib/format";
 import type { FormState } from "@/app/events/actions";
 
-export type KundeOption = { kundeNr: number; name: string };
+export type KundeOption = {
+  kundeNr: number;
+  name: string;
+  kontakt: string | null;
+  wiederkehrend: boolean;
+};
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -77,6 +84,7 @@ export function EventForm({
 
   const [kundeWahl, setKundeWahl] = useState(initialValues.kundeNr);
   const newKunde = kundeWahl === "";
+  const gewaehlterKunde = kunden.find((k) => String(k.kundeNr) === kundeWahl);
 
   return (
     <form action={formAction} className="space-y-8" noValidate>
@@ -158,7 +166,34 @@ export function EventForm({
                 </label>
               </div>
             ) : (
-              <input type="hidden" name="kundeName" value="" />
+              <div className="rounded-xl border border-accent/40 bg-accent-soft/50 p-4">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  <Info aria-hidden className="h-4 w-4 text-accent" />
+                  Vor der Übernahme prüfen
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Für dieses Event mit dem Kunden abstimmen:
+                </p>
+                <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground">
+                  {UEBERNAHME_PRUEFPUNKTE.map((punkt) => (
+                    <li key={punkt} className="flex items-center gap-1.5">
+                      <Check aria-hidden className="h-3.5 w-3.5 text-accent" />
+                      {punkt}
+                    </li>
+                  ))}
+                </ul>
+                {gewaehlterKunde?.kontakt ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Kontakt: {gewaehlterKunde.kontakt}
+                  </p>
+                ) : null}
+                {gewaehlterKunde?.wiederkehrend ? (
+                  <p className="mt-1 text-xs text-accent">
+                    Wiederkehrender Kunde
+                  </p>
+                ) : null}
+                <input type="hidden" name="kundeName" value="" />
+              </div>
             )}
           </div>
         </section>

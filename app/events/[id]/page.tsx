@@ -263,7 +263,11 @@ export default async function EventDetailPage({
       </div>
 
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-3">
-        <Summary label="Kunde" value={event.kunde.name} />
+        <Summary
+          label="Kunde"
+          value={event.kunde.name}
+          href={`/kunden/${event.kunde.kundeNr}`}
+        />
         <Summary label="Gäste" value={formatNumber(event.gaestezahl)} />
         <Summary label="Geplantes Budget" value={formatEuro(event.gesamtbudget)} />
       </dl>
@@ -856,7 +860,12 @@ export default async function EventDetailPage({
               gesamtbudget: String(event.gesamtbudget),
               status,
             }}
-            kunden={kunden.map((k) => ({ kundeNr: k.kundeNr, name: k.name }))}
+            kunden={kunden.map((k) => ({
+              kundeNr: k.kundeNr,
+              name: k.name,
+              kontakt: k.kontakt,
+              wiederkehrend: k.wiederkehrend,
+            }))}
             submitLabel="Änderungen speichern"
             cancelHref="/"
             datumFest
@@ -935,11 +944,30 @@ function FristHinweis({
   );
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
+function Summary({
+  label,
+  value,
+  href,
+}: {
+  label: string;
+  value: string;
+  href?: string;
+}) {
   return (
     <div>
       <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 font-medium tabular-nums">{value}</dd>
+      <dd className="mt-1 font-medium tabular-nums">
+        {href ? (
+          <Link
+            href={href}
+            className="underline-offset-4 hover:text-accent hover:underline"
+          >
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 }

@@ -20,7 +20,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 |---|---|---|---|---|
 | F-006 | Verträge und Rechnungen am Event verwalten | 2 | fertig | BR1 · Dokument, Event, Buchung |
 | F-007 | Dienstleister-Stammdaten pflegen | 2 | fertig | BR4 · Dienstleister |
-| F-008 | Kunden-Stammdaten pflegen und in Events übernehmen | 2 | offen | — · Kunde, Event |
+| F-008 | Kunden-Stammdaten pflegen und in Events übernehmen | 2 | fertig | — · Kunde, Event |
 | F-009 | Datum eines Events ändern | 2 | fertig | BR5 · Event, Aufgabe, Zahlung |
 | F-010 | Event stornieren oder verschieben | 2 | offen | BR4 · Event, Zahlung, Buchung, Dienstleister |
 

@@ -28,7 +28,12 @@ export default async function NeuesEventPage() {
         <EventForm
           action={createEventAction}
           initialValues={EMPTY_EVENT_INPUT}
-          kunden={kunden.map((k) => ({ kundeNr: k.kundeNr, name: k.name }))}
+          kunden={kunden.map((k) => ({
+            kundeNr: k.kundeNr,
+            name: k.name,
+            kontakt: k.kontakt,
+            wiederkehrend: k.wiederkehrend,
+          }))}
           submitLabel="Event anlegen"
           cancelHref="/"
         />
