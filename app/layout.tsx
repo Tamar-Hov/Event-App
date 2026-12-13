@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Inter } from "next/font/google";
+import { NavLinks } from "@/app/components/NavLinks";
 import "./globals.css";
 
 const body = Inter({
@@ -39,15 +40,7 @@ export default function RootLayout({
                 Events
               </span>
             </Link>
-            <nav className="flex items-center gap-1 text-sm font-medium">
-              <Link
-                href="/"
-                className="rounded-full bg-accent-soft px-4 py-1.5 text-accent"
-                aria-current="page"
-              >
-                Events
-              </Link>
-            </nav>
+            <NavLinks />
           </div>
         </header>
         {children}

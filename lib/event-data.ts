@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { ParsedEvent, Eventstatus } from "@/lib/events";
-import type { ParsedBuchung, Buchungsstatus } from "@/lib/buchungen";
+import { GEWERKE, type ParsedBuchung, type Buchungsstatus } from "@/lib/buchungen";
+import { mergeGewerke } from "@/lib/gewerke";
 import {
   berechneFaelligkeit,
   type ParsedAufgabe,
@@ -24,6 +25,7 @@ import {
   type ParsedDokument,
   type OffeneRechnungInput,
 } from "@/lib/dokumente";
+import type { ParsedDienstleister } from "@/lib/dienstleister";
 
 export type OverviewEvent = {
   eventNr: number;
@@ -244,8 +246,60 @@ export async function getEventStatus(
   return event ? (event.status as Eventstatus) : null;
 }
 
-export function listDienstleister() {
-  return prisma.dienstleister.findMany({ orderBy: { name: "asc" } });
+export type DienstleisterUebersicht = {
+  dienstleisterNr: number;
+  name: string;
+  kontakt: string | null;
+  gewerke: string | null;
+  bewertung: number | null;
+  notiz: string | null;
+  zahlungsbedingungen: string | null;
+  stornobedingungen: string | null;
+  anzahlBuchungen: number;
+};
+
+export async function listDienstleister(): Promise<DienstleisterUebersicht[]> {
+  const rows = await prisma.dienstleister.findMany({
+    orderBy: { name: "asc" },
+    select: {
+      dienstleisterNr: true,
+      name: true,
+      kontakt: true,
+      gewerke: true,
+      bewertung: true,
+      notiz: true,
+      zahlungsbedingungen: true,
+      stornobedingungen: true,
+      _count: { select: { buchungen: true } },
+    },
+  });
+  return rows.map((row) => ({
+    dienstleisterNr: row.dienstleisterNr,
+    name: row.name,
+    kontakt: row.kontakt,
+    gewerke: row.gewerke,
+    bewertung: row.bewertung,
+    notiz: row.notiz,
+    zahlungsbedingungen: row.zahlungsbedingungen,
+    stornobedingungen: row.stornobedingungen,
+    anzahlBuchungen: row._count.buchungen,
+  }));
+}
+
+/**
+ * F-007: Auswahlliste der Gewerke = Standard-Gewerke plus alle eigenen, die
+ * bereits an Dienstleistern oder Buchungen vorkommen.
+ */
+export async function listGewerke(): Promise<string[]> {
+  const [dienstleister, buchungen] = await Promise.all([
+    prisma.dienstleister.findMany({ select: { gewerke: true } }),
+    prisma.buchung.findMany({ select: { gewerk: true } }),
+  ]);
+  const eigene = [
+    ...dienstleister.flatMap((d) => (d.gewerke ? d.gewerke.split(",") : [])),
+    ...buchungen.map((b) => b.gewerk),
+  ];
+  return mergeGewerke(GEWERKE, eigene);
 }
 
 export type BuchungRow = {
@@ -356,11 +410,81 @@ export async function setBudgetFreigabe(
   });
 }
 
+/** F-007: Legt einen Dienstleister mit den gepflegten Stammdaten an. */
 export function createDienstleister(input: {
   name: string;
   kontakt: string | null;
+  gewerke?: string | null;
+  bewertung?: number | null;
+  notiz?: string | null;
+  zahlungsbedingungen?: string | null;
+  stornobedingungen?: string | null;
 }) {
   return prisma.dienstleister.create({ data: input });
+}
+
+/** F-007: Einzelner Dienstleister fuer die Stammdatenseite. */
+export function getDienstleister(dienstleisterNr: number) {
+  return prisma.dienstleister.findUnique({ where: { dienstleisterNr } });
+}
+
+/** F-007: Stammdaten eines Dienstleisters aktualisieren. */
+export async function updateDienstleister(
+  dienstleisterNr: number,
+  value: ParsedDienstleister,
+): Promise<void> {
+  await prisma.dienstleister.update({
+    where: { dienstleisterNr },
+    data: {
+      name: value.name,
+      kontakt: value.kontakt,
+      gewerke: value.gewerke,
+      bewertung: value.bewertung,
+      notiz: value.notiz,
+      zahlungsbedingungen: value.zahlungsbedingungen,
+      stornobedingungen: value.stornobedingungen,
+    },
+  });
+}
+
+export type DienstleisterBuchungRow = {
+  buchungNr: number;
+  eventNr: number;
+  eventBezeichnung: string;
+  eventdatum: Date;
+  gewerk: string;
+  vereinbarteLeistung: string;
+  preis: number;
+  status: string;
+};
+
+/** F-007: Buchungen eines Dienstleisters mit ihrem Event. */
+export async function listDienstleisterBuchungen(
+  dienstleisterNr: number,
+): Promise<DienstleisterBuchungRow[]> {
+  const rows = await prisma.buchung.findMany({
+    where: { dienstleisterNr },
+    orderBy: [{ buchungNr: "desc" }],
+    select: {
+      buchungNr: true,
+      eventNr: true,
+      gewerk: true,
+      vereinbarteLeistung: true,
+      preis: true,
+      status: true,
+      event: { select: { bezeichnung: true, eventdatum: true } },
+    },
+  });
+  return rows.map((row) => ({
+    buchungNr: row.buchungNr,
+    eventNr: row.eventNr,
+    eventBezeichnung: row.event.bezeichnung,
+    eventdatum: row.event.eventdatum,
+    gewerk: row.gewerk,
+    vereinbarteLeistung: row.vereinbarteLeistung,
+    preis: row.preis,
+    status: row.status,
+  }));
 }
 
 export function listNutzer() {

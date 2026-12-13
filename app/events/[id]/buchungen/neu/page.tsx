@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEvent, getEventBudget, listDienstleister } from "@/lib/event-data";
+import {
+  getEvent,
+  getEventBudget,
+  listDienstleister,
+  listGewerke,
+} from "@/lib/event-data";
 import { EMPTY_BUCHUNG_INPUT } from "@/lib/buchungen";
 import { istBudgetVerbraucht } from "@/lib/budget";
 import { BuchungForm } from "@/app/components/BuchungForm";
@@ -21,6 +26,7 @@ export default async function NeueBuchungPage({
   if (!event) notFound();
 
   const dienstleister = await listDienstleister();
+  const gewerke = await listGewerke();
   const action = createBuchungAction.bind(null, eventNr);
   const budget = await getEventBudget(eventNr);
   const budgetVerbraucht = budget ? istBudgetVerbraucht(budget) : false;
@@ -52,6 +58,7 @@ export default async function NeueBuchungPage({
             dienstleisterNr: d.dienstleisterNr,
             name: d.name,
           }))}
+          gewerke={gewerke}
           submitLabel="Buchung anlegen"
           cancelHref={`/events/${eventNr}`}
           budgetVerbraucht={budgetVerbraucht}

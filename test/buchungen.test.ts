@@ -67,8 +67,15 @@ test("ohne Dienstleister und ohne Auswahl kommt ein Fehler", () => {
   assert.ok(result.errors.dienstleisterName);
 });
 
-test("unbekanntes Gewerk wird abgelehnt", () => {
+test("eigenes Gewerk wird akzeptiert (offenes Vokabular)", () => {
   const result = validateBuchungInput(input({ gewerk: "Feuerwerk" }));
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.value.gewerk, "Feuerwerk");
+});
+
+test("leeres Gewerk wird abgelehnt", () => {
+  const result = validateBuchungInput(input({ gewerk: "   " }));
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.ok(result.errors.gewerk);

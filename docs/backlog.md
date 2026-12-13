@@ -19,7 +19,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 | ID | Name | Phase | Status | BR / Entitäten |
 |---|---|---|---|---|
 | F-006 | Verträge und Rechnungen am Event verwalten | 2 | fertig | BR1 · Dokument, Event, Buchung |
-| F-007 | Dienstleister-Stammdaten pflegen | 2 | offen | BR4 · Dienstleister |
+| F-007 | Dienstleister-Stammdaten pflegen | 2 | fertig | BR4 · Dienstleister |
 | F-008 | Kunden-Stammdaten pflegen und in Events übernehmen | 2 | offen | — · Kunde, Event |
 | F-009 | Datum eines Events ändern | 2 | fertig | BR5 · Event, Aufgabe, Zahlung |
 | F-010 | Event stornieren oder verschieben | 2 | offen | BR4 · Event, Zahlung, Buchung, Dienstleister |
@@ -40,7 +40,7 @@ Regeln (aus `AGENTS.md`): 8–15 Features, Phase 1 höchstens 5. Keine eigenen F
 - **F-004** – Aufgaben und Termine mit Fälligkeit, Verantwortlichem und Status; Termine wie Begehung, Briefing, Eventtag; hier entsteht `Nutzer` samt `rolle` (Priorität 4).
 - **F-005** – Anzahlung 30 % nach Bestätigung, Restzahlung 14 Tage vor dem Event, interne Terminreservierung vor der Anzahlung; offene Zahlungen im Blick (Priorität 5).
 - **F-006** – Verträge, Angebote, Bestätigungen und Rechnungen am Event ablegen (digital/physisch), Hinweis auf physische Originale, offene Rechnungen (Priorität 5).
-- **F-007** – Kontakt, Gewerk, Bewertung, Notizen, Zahlungs- und Stornobedingungen je Dienstleister (Priorität 6).
+- **F-007** – Kontakt, Gewerke, Bewertung, Notizen, Zahlungs- und Stornobedingungen je Dienstleister; Gewerke als offenes Vokabular (Standard plus eigene ergänzbar), eigene auch beim Buchen wählbar (Priorität 6).
 - **F-008** – Kunden mit Name, Kontakt und „wiederkehrend“; vor Übernahme in ein neues Event Kontakt, Preise und Verfügbarkeit prüfen (Priorität 6).
 - **F-009** – Datum ändern: nur rechnerische Fristen (Restzahlung, Cutoff, „X Tage vor Event“) automatisch anpassen, alles andere als Hinweis, keine Nachricht nach außen, Inhaberin kontaktiert die Dienstleister.
 - **F-010** – Storno und Verschiebung: Anzahlung wird nie erstattet, bis 3 Monate vorher meist ohne Gebühren, unter 3 Wochen gelten die Stornobedingungen der Dienstleister und werden weitergereicht.
@@ -64,3 +64,4 @@ Die Features F-001, F-002, F-003, F-004 und F-005 bleiben **fertig**; folgende R
 - **F-004** – Aufgabenstatus nur vorwärts (offen → erledigt) und nur mit demselben Pflicht-Häkchen.
 - **F-005** – Zahlungsstatus nur vorwärts (offen → bezahlt) und nur mit demselben Pflicht-Häkchen; der Knopf „Wieder auf offen“ entfällt.
 - **F-001** – Statuswechsel liegt jetzt oben auf der Event-Seite (Karte „Status“ bei den Eckdaten); Kunde- und Status-Feld entfallen im unteren Bearbeiten-Formular (beim Anlegen bleiben sie).
+- **F-007 / F-002** – Gewerke sind ein offenes Vokabular: Die 9 Standard-Gewerke bleiben Vorschläge, im Dienstleister-Formular lassen sich eigene Gewerke ergänzen; sie sind danach auch im Gewerk-Dropdown beim Buchen wählbar (`lib/gewerke.ts`, `listGewerke()`).

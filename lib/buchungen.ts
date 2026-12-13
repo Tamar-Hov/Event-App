@@ -1,3 +1,5 @@
+import { normalisiereGewerk, validateGewerkName } from "@/lib/gewerke";
+
 export const GEWERKE = [
   "Catering",
   "Location",
@@ -87,7 +89,8 @@ export type ParsedBuchung = {
   dienstleisterNr: number | null;
   dienstleisterName: string;
   dienstleisterKontakt: string | null;
-  gewerk: Gewerk;
+  /** Standard-Gewerk oder ein eigenes Gewerk (offenes Vokabular). */
+  gewerk: string;
   vereinbarteLeistung: string;
   vereinbarteMenge: string | null;
   preis: number;
@@ -138,8 +141,9 @@ export function validateBuchungInput(
     errors.dienstleisterName = "Der Name ist zu lang (max. 120 Zeichen).";
   }
 
-  if (!GEWERKE.includes(input.gewerk as Gewerk))
-    errors.gewerk = "Bitte ein Gewerk wählen.";
+  const gewerk = normalisiereGewerk(input.gewerk);
+  const gewerkFehler = validateGewerkName(input.gewerk);
+  if (gewerkFehler) errors.gewerk = gewerkFehler;
 
   const vereinbarteLeistung = input.vereinbarteLeistung.trim();
   if (!vereinbarteLeistung)
@@ -162,7 +166,7 @@ export function validateBuchungInput(
       dienstleisterNr,
       dienstleisterName,
       dienstleisterKontakt: input.dienstleisterKontakt.trim() || null,
-      gewerk: input.gewerk as Gewerk,
+      gewerk,
       vereinbarteLeistung,
       vereinbarteMenge: input.vereinbarteMenge.trim() || null,
       preis: preis as number,

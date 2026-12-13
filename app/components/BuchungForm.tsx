@@ -6,7 +6,6 @@ import { useFormStatus } from "react-dom";
 import {
   BUCHUNGSSTATUS,
   BUCHUNGSSTATUS_LABEL,
-  GEWERKE,
   type BuchungInput,
 } from "@/lib/buchungen";
 import { ZUSATZLEISTUNG_GRENZE } from "@/lib/budget";
@@ -18,6 +17,8 @@ type Props = {
   action: (prev: BuchungFormState, formData: FormData) => Promise<BuchungFormState>;
   initialValues: BuchungInput;
   dienstleister: DienstleisterOption[];
+  /** Auswahlliste der Gewerke (Standard plus eigene). */
+  gewerke: string[];
   submitLabel: string;
   cancelHref: string;
   /** BR3: erst ab zu 100 % verplantem Budget werden Zusatzleistungen angeboten. */
@@ -60,6 +61,7 @@ export function BuchungForm({
   action,
   initialValues,
   dienstleister,
+  gewerke,
   submitLabel,
   cancelHref,
   budgetVerbraucht,
@@ -166,7 +168,7 @@ export function BuchungForm({
               aria-invalid={Boolean(errors.gewerk)}
             >
               <option value="">Bitte wählen</option>
-              {GEWERKE.map((gewerk) => (
+              {gewerke.map((gewerk) => (
                 <option key={gewerk} value={gewerk}>
                   {gewerk}
                 </option>

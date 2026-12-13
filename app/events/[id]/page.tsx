@@ -369,7 +369,14 @@ export default async function EventDetailPage({
                     className="border-b border-border/60 transition last:border-0 hover:bg-surface-muted/60"
                   >
                     <td className="px-5 py-4 font-medium">{b.gewerk}</td>
-                    <td className="px-5 py-4">{b.dienstleisterName}</td>
+                    <td className="px-5 py-4">
+                      <Link
+                        href={`/dienstleister/${b.dienstleisterNr}`}
+                        className="underline-offset-4 hover:text-accent hover:underline"
+                      >
+                        {b.dienstleisterName}
+                      </Link>
+                    </td>
                     <td className="px-5 py-4 text-muted">
                       {b.vereinbarteLeistung}
                       {b.vereinbarteMenge ? (
